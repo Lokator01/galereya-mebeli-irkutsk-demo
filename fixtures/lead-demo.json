@@ -1,0 +1,238 @@
+{
+  "request_id": "8af29ed8-7cb4-4c12-90f4-6229401139be",
+  "created_at": "2026-12-17T00:00:00.000Z",
+  "contact_opt_in": false,
+  "project_config": {
+    "layout": "island",
+    "room": {
+      "width": 5.4,
+      "depth": 4.7,
+      "height": 2.8,
+      "openings": [
+        {
+          "id": "win",
+          "kind": "window",
+          "wall": "east",
+          "width": 1.55,
+          "height": 1.25,
+          "sill": 0.95,
+          "offset": 2.95
+        },
+        {
+          "id": "entry",
+          "kind": "door",
+          "wall": "south",
+          "width": 0.9,
+          "height": 2.1,
+          "sill": 0,
+          "offset": 4.73
+        }
+      ]
+    },
+    "items": [
+      {
+        "id": "fridge",
+        "kind": "fridge",
+        "w": 0.66,
+        "d": 0.72,
+        "h": 1.98,
+        "rotation": 0,
+        "x": 0.53,
+        "z": 0.39
+      },
+      {
+        "id": "base-a",
+        "kind": "base",
+        "w": 0.7,
+        "d": 0.62,
+        "h": 0.91,
+        "rotation": 0,
+        "x": 1.22,
+        "z": 0.33
+      },
+      {
+        "id": "sink",
+        "kind": "sink",
+        "w": 0.7,
+        "d": 0.62,
+        "h": 0.91,
+        "rotation": 0,
+        "x": 1.92,
+        "z": 0.33
+      },
+      {
+        "id": "oven",
+        "kind": "oven",
+        "w": 0.7,
+        "d": 0.62,
+        "h": 0.91,
+        "rotation": 0,
+        "x": 2.62,
+        "z": 0.33
+      },
+      {
+        "id": "base-b",
+        "kind": "base",
+        "w": 0.68,
+        "d": 0.62,
+        "h": 0.91,
+        "rotation": 0,
+        "x": 3.31,
+        "z": 0.33
+      },
+      {
+        "id": "upper-a",
+        "kind": "upper",
+        "w": 0.71,
+        "d": 0.36,
+        "h": 0.67,
+        "rotation": 0,
+        "x": 1.23,
+        "z": 0.2
+      },
+      {
+        "id": "upper-b",
+        "kind": "upper",
+        "w": 0.7,
+        "d": 0.36,
+        "h": 0.67,
+        "rotation": 0,
+        "x": 1.94,
+        "z": 0.2
+      },
+      {
+        "id": "hood",
+        "kind": "hood",
+        "w": 0.64,
+        "d": 0.34,
+        "h": 0.27,
+        "rotation": 0,
+        "x": 2.62,
+        "z": 0.2
+      },
+      {
+        "id": "upper-c",
+        "kind": "upper",
+        "w": 0.68,
+        "d": 0.36,
+        "h": 0.67,
+        "rotation": 0,
+        "x": 3.31,
+        "z": 0.2
+      },
+      {
+        "id": "island",
+        "kind": "island",
+        "w": 1.84,
+        "d": 0.92,
+        "h": 0.92,
+        "rotation": 0,
+        "x": 2.8,
+        "z": 2.02
+      },
+      {
+        "id": "island-lamp",
+        "kind": "lamp",
+        "w": 0.58,
+        "d": 0.45,
+        "h": 0.34,
+        "rotation": 0,
+        "x": 2.8,
+        "z": 2.02
+      },
+      {
+        "id": "table",
+        "kind": "table",
+        "w": 1.12,
+        "d": 0.66,
+        "h": 0.76,
+        "rotation": 0,
+        "x": 4.34,
+        "z": 3.57
+      },
+      {
+        "id": "chair-a",
+        "kind": "chair",
+        "w": 0.44,
+        "d": 0.44,
+        "h": 0.85,
+        "rotation": 0,
+        "x": 4.34,
+        "z": 2.99
+      },
+      {
+        "id": "chair-b",
+        "kind": "chair",
+        "w": 0.44,
+        "d": 0.44,
+        "h": 0.85,
+        "rotation": 180,
+        "x": 4.34,
+        "z": 4.15
+      }
+    ],
+    "materials": {
+      "front": "graphite",
+      "top": "stone",
+      "handle": "brass",
+      "floor": "oak",
+      "wall": "linen",
+      "light": "warm"
+    }
+  },
+  "estimate_type": "demo_range",
+  "estimate": {
+    "version": "gallery-demo/1",
+    "low": 220000,
+    "high": 311000,
+    "currency": "RUB",
+    "lines": [
+      {
+        "category": "Корпус",
+        "low": 71000,
+        "high": 100000
+      },
+      {
+        "category": "Фасады",
+        "low": 36000,
+        "high": 51000
+      },
+      {
+        "category": "Столешница",
+        "low": 47000,
+        "high": 67000
+      },
+      {
+        "category": "Фурнитура",
+        "low": 34000,
+        "high": 48000
+      },
+      {
+        "category": "Дополнения",
+        "low": 32000,
+        "high": 45000
+      }
+    ]
+  },
+  "attachments": [
+    {
+      "kind": "fixture",
+      "name": "primer-plana.png",
+      "type": "image/png"
+    }
+  ],
+  "contact": {
+    "name": "Гость А",
+    "channel": "Почта",
+    "value": "guest@example.invalid",
+    "city": "Иркутск"
+  },
+  "brief": {
+    "reference": "Кухня с островом",
+    "wish": "Продумать хранение",
+    "comment": "Без комментария",
+    "budget_rub": 250000
+  },
+  "source": "gallery-irkutsk-static-demo",
+  "sketch_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-.15 -.15 5.7 5\" role=\"img\" aria-label=\"Эскиз вашей планировки\"><rect width=\"5.4\" height=\"4.7\" fill=\"#f3efe3\" stroke=\"#514b41\" stroke-width=\".09\"/><rect transform=\"translate(0.53 0.39) rotate(0)\" x=\"-0.33\" y=\"-0.36\" width=\"0.66\" height=\"0.72\" rx=\".035\" fill=\"#91a29d\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.22 0.33) rotate(0)\" x=\"-0.35\" y=\"-0.31\" width=\"0.7\" height=\"0.62\" rx=\".035\" fill=\"#b4aa97\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.92 0.33) rotate(0)\" x=\"-0.35\" y=\"-0.31\" width=\"0.7\" height=\"0.62\" rx=\".035\" fill=\"#91a29d\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.62 0.33) rotate(0)\" x=\"-0.35\" y=\"-0.31\" width=\"0.7\" height=\"0.62\" rx=\".035\" fill=\"#937461\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(3.31 0.33) rotate(0)\" x=\"-0.34\" y=\"-0.31\" width=\"0.68\" height=\"0.62\" rx=\".035\" fill=\"#b4aa97\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.8 2.02) rotate(0)\" x=\"-0.92\" y=\"-0.46\" width=\"1.84\" height=\"0.92\" rx=\".035\" fill=\"#ab8666\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.8 2.02) rotate(0)\" x=\"-0.29\" y=\"-0.225\" width=\"0.58\" height=\"0.45\" rx=\".035\" fill=\"#bfa562\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(4.34 3.57) rotate(0)\" x=\"-0.56\" y=\"-0.33\" width=\"1.12\" height=\"0.66\" rx=\".035\" fill=\"#a98e6f\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(4.34 2.99) rotate(0)\" x=\"-0.22\" y=\"-0.22\" width=\"0.44\" height=\"0.44\" rx=\".035\" fill=\"#bba689\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(4.34 4.15) rotate(180)\" x=\"-0.22\" y=\"-0.22\" width=\"0.44\" height=\"0.44\" rx=\".035\" fill=\"#bba689\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.23 0.2) rotate(0)\" x=\"-0.355\" y=\"-0.18\" width=\"0.71\" height=\"0.36\" rx=\".035\" fill=\"#d0cfc6\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.94 0.2) rotate(0)\" x=\"-0.35\" y=\"-0.18\" width=\"0.7\" height=\"0.36\" rx=\".035\" fill=\"#d0cfc6\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.62 0.2) rotate(0)\" x=\"-0.32\" y=\"-0.17\" width=\"0.64\" height=\"0.34\" rx=\".035\" fill=\"#b8bdb5\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(3.31 0.2) rotate(0)\" x=\"-0.34\" y=\"-0.18\" width=\"0.68\" height=\"0.36\" rx=\".035\" fill=\"#d0cfc6\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><line x1=\"5.4\" y1=\"2.175\" x2=\"5.4\" y2=\"3.725\" stroke=\"#90b8bb\" stroke-width=\".105\"/><line x1=\"4.28\" y1=\"4.7\" x2=\"5.18\" y2=\"4.7\" stroke=\"#f5f2e9\" stroke-width=\".105\"/></svg>"
+}
