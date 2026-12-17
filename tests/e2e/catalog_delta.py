@@ -1,4 +1,4 @@
-"""Focused regression: both added design choices survive the full local mock flow."""
+"""Focused regression: starter layouts survive the editor-to-demo-card journey."""
 import argparse, hashlib, json
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -20,7 +20,7 @@ if __name__=='__main__':
             origin='127.0.0.1:'+str(srv.server_port)
             Thread(target=srv.serve_forever,daemon=True).start()
             b=pw.chromium.launch(executable_path=args.chromium)
-            for option,title in [('1','Кухня в одну линию'),('2','Кухня вокруг угла')]:
+            for layout,title in [('straight','Прямая'),('corner','Угловая')]:
                 ctx=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,reduced_motion='reduce')
                 blockers=[];errors=[]
                 def guard(route):
@@ -31,21 +31,21 @@ if __name__=='__main__':
                 page.on('pageerror',lambda e:errors.append(str(e)))
                 page.on('response',lambda r:errors.append(str(r.status)) if r.status>=400 else None)
                 page.goto('http://'+origin+'/galereya-mebeli-demo/')
-                page.locator('[data-kitchen-variant]').select_option(option)
-                expect(page.locator('[data-cat-title]')).to_have_text(title)
-                page.locator('[data-details]').tap();page.locator('[data-detail-choose]').tap()
+                page.locator(f'[data-layout="{layout}"]').tap()
+                expect(page.locator('[data-gm-quick-layout]')).to_have_value(layout)
+                page.locator('.gm-workbench-price').tap()
+                page.locator('button[data-open]').tap()
                 d=page.locator('.gm-lead-dialog')
                 expect(d).to_be_visible()
-                expect(d.locator('[name=reference]')).to_have_value(title)
                 d.locator('[name=budget]').fill('280000');d.locator('button[type=submit]').tap()
                 expect(d.locator('[data-summary]')).to_contain_text(title)
                 d.locator('[data-save]').tap()
                 expect(d.locator('[data-confirmed]')).to_have_text('Карточка сохранена')
                 with page.expect_download() as downloaded:d.locator('[data-download]').tap()
-                card=json.loads(downloaded.value.path().read_text());assert card['brief']['reference']==title
+                card=json.loads(downloaded.value.path().read_text());assert card['project_config']['layout']==layout and card['contact_opt_in'] is False
                 assert not blockers and not errors
                 ctx.close()
-                evidence['verified'].append({'concept_in_catalog_review_and_saved_card':title,'network_failures':0,'external_or_write_requests':0})
+                evidence['verified'].append({'starter_layout_in_editor_review_and_saved_card':layout,'network_failures':0,'external_or_write_requests':0})
             b.close();srv.shutdown()
     Path(args.out).write_text(json.dumps(evidence,ensure_ascii=False,indent=2))
     print(json.dumps(evidence,ensure_ascii=False))

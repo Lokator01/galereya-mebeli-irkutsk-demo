@@ -1,8 +1,9 @@
 import * as T from 'three';
 import type {Opening,Project} from '../core';
+import type {Joint} from './furniture';
 import type {Mats} from './surfaces';
 import {box as b,group,compact} from './geometry';
-export function room(root:T.Group,p:Project,m:Mats){
+export function room(root:T.Group,p:Project,m:Mats,joints:Joint[]){
  const {width:w,depth:d,height:h,openings}=p.room, floor=group(root,w/2,-.057,d/2);
  const tile=p.materials.floor==='tile';
  const slab=b(floor,m.floor,w+.09,.114,d+.09,0,0,0);const uv=slab.geometry.getAttribute('uv');
@@ -30,24 +31,35 @@ export function room(root:T.Group,p:Project,m:Mats){
  for(const sign of [-1,1]){b(wall,m.white,.048,o.height+.072,.103,cx+sign*o.width/2,cy,.001);
  if(sign===1||o.kind==='window')b(wall,m.white,o.width+.092,.044,.105,cx,cy+sign*o.height/2,.001)}
  if(o.kind==='window'){
- b(wall,m.sky,o.width-.012,o.height-.012,.009,cx,cy,-.052);
- b(wall,m.white,.036,o.height,.077,cx+o.width*.105,cy,.008);b(wall,m.white,o.width+.13,.038,.21,cx,o.sill,.051);
- b(wall,m.handle,.012,.09,.014,cx+o.width*.105+.026,cy-.025,.056);
+ // Deep reveals, double frame and a quiet sky: no painted scenery on the glass.
+ const glass=b(wall,m.sky,o.width-.014,o.height-.014,.002,cx,cy,-.105);glass.castShadow=false;
+ for(const t of [-1,1]){b(wall,m.white,.029,o.height-.032,.045,cx+t*(o.width*.5-.026),cy,-.042);
+ b(wall,m.white,o.width-.037,.026,.045,cx,cy+t*(o.height*.5-.024),-.042)}
+ const bar=cx+o.width*.12;
+ b(wall,m.white,.042,o.height,.083,bar,cy,.008);b(wall,m.white,o.width+.13,.038,.21,cx,o.sill,.051);
+ b(wall,m.metal,.018,.036,.023,bar+.024,cy-.025,.056);
+ b(wall,m.metal,.012,.097,.016,bar+.024,cy-.053,.079);
  }else{
- b(wall,m.oak,o.width-.038,o.height-.019,.04,cx,cy,-.035);b(wall,m.handle,.095,.013,.024,cx+o.width*.32,.96,.015)
+ const handed=(o.hinge==='right'?-1:1)*(side==='south'||side==='west'?-1:1);
+ const ww=o.width-.038,hh=o.height-.018,q=group(wall,cx-handed*ww/2,o.sill+.009,-.018);
+ b(q,m.oak,ww,hh,.038,handed*ww/2,hh/2,0);
+ for(const dir of [-1,1]){b(q,m.metal,.035,.075,.011,handed*(ww-.065),.99,dir*.023);b(q,m.metal,.098,.014,.026,handed*(ww-.094),.99,dir*.043)}
+ const id='opening:'+o.id;q.userData.jointId=id;joints.push({id,name:'Дверь в комнату',pivot:q,move:'door',closed:0,open:(o.swing==='out'?1:-1)*handed*Math.PI*.48,amount:0,target:0});
+ // Place the room switch near the latch, on the same side as the room interior.
+ const switchX=cx+handed*(o.width*.5+.14);
+ if(switchX>.05&&switchX<L-.05&&!os.some(other=>other.id!==o.id&&Math.abs(other.center-switchX)<other.width/2+.055)){
+ const sw=group(wall,switchX,1.07,.009);sw.userData.actionId='room-light';
+ b(sw,m.white,.082,.084,.013,0,0,0);b(sw,m.switch,.054,.056,.013,0,0,.009)
+ }
  }}
- if(side==='west'&&L>2.7){const cx=L*.47,cy=Math.min(h*.58,1.56),ww=Math.min(.57,L*.17),hh=ww*1.25;
- if(!os.some(o=>Math.abs(cx-o.center)<(o.width+ww)/2&&Math.abs(cy-o.sill-o.height/2)<(o.height+hh)/2)){
- b(wall,m.walnut,ww+.026,hh+.026,.024,cx,cy,.024);b(wall,m.print,ww,hh,.003,cx,cy,.039)
- }}
- compact(wall);wall.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=false});walls[side]=wall;
+ compact(wall);wall.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.material!==m.sky});walls[side]=wall;
  }
  return walls;
 }
 export function fits(p:Project,x:number,z:number,r=.185) {
  if(x<r||z<r||x>p.room.width-r||z>p.room.depth-r)return false;
  return !p.items.some(i=>{
- const bottom=i.kind==='lamp'?p.room.height-Math.min(i.h,p.room.height-.24):i.kind==='upper'?Math.max(.5,Math.min(1.48,p.room.height-i.h-.03)):i.kind==='hood'?Math.min(1.65,p.room.height-.3):0;
+ const bottom=i.kind==='lamp'?p.room.height-Math.min(i.h,p.room.height-.24):(i.kind==='upper'||i.kind==='microwave')?Math.max(.5,Math.min(1.48,p.room.height-i.h-.03)):i.kind==='hood'?Math.min(1.65,p.room.height-.3):0;
  if(bottom>=1.72)return false;
  const a=i.rotation*Math.PI/180,dx=x-i.x,dz=z-i.z;
  const u=Math.cos(a)*dx+Math.sin(a)*dz,v=-Math.sin(a)*dx+Math.cos(a)*dz;

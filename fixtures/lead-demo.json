@@ -25,7 +25,9 @@
           "width": 0.9,
           "height": 2.1,
           "sill": 0,
-          "offset": 4.73
+          "offset": 4.73,
+          "hinge": "right",
+          "swing": "in"
         }
       ]
     },
@@ -33,112 +35,148 @@
       {
         "id": "fridge",
         "kind": "fridge",
-        "w": 0.66,
-        "d": 0.72,
+        "w": 0.64,
+        "d": 0.7,
         "h": 1.98,
         "rotation": 0,
-        "x": 0.53,
-        "z": 0.39
+        "hinge": "left",
+        "x": 0.46,
+        "z": 0.37
       },
       {
-        "id": "base-a",
-        "kind": "base",
-        "w": 0.7,
+        "id": "dishwasher",
+        "kind": "dishwasher",
+        "w": 0.6,
         "d": 0.62,
         "h": 0.91,
         "rotation": 0,
-        "x": 1.22,
+        "x": 1.08,
         "z": 0.33
       },
       {
         "id": "sink",
         "kind": "sink",
-        "w": 0.7,
+        "w": 0.76,
         "d": 0.62,
         "h": 0.91,
         "rotation": 0,
-        "x": 1.92,
+        "hinge": "right",
+        "x": 1.76,
+        "z": 0.33
+      },
+      {
+        "id": "base-a",
+        "kind": "base",
+        "w": 0.663,
+        "d": 0.62,
+        "h": 0.91,
+        "rotation": 0,
+        "x": 2.472,
+        "z": 0.33
+      },
+      {
+        "id": "base-a-1",
+        "kind": "base",
+        "w": 0.663,
+        "d": 0.62,
+        "h": 0.91,
+        "rotation": 0,
+        "x": 3.135,
+        "z": 0.33
+      },
+      {
+        "id": "base-a-2",
+        "kind": "base",
+        "w": 0.663,
+        "d": 0.62,
+        "h": 0.91,
+        "rotation": 0,
+        "x": 3.798,
         "z": 0.33
       },
       {
         "id": "oven",
         "kind": "oven",
-        "w": 0.7,
+        "w": 0.6,
         "d": 0.62,
         "h": 0.91,
         "rotation": 0,
-        "x": 2.62,
+        "x": 4.43,
         "z": 0.33
+      },
+      {
+        "id": "hood",
+        "kind": "hood",
+        "w": 0.6,
+        "d": 0.36,
+        "h": 0.27,
+        "rotation": 0,
+        "x": 4.43,
+        "z": 0.2
       },
       {
         "id": "base-b",
         "kind": "base",
-        "w": 0.68,
+        "w": 0.65,
         "d": 0.62,
         "h": 0.91,
         "rotation": 0,
-        "x": 3.31,
+        "x": 5.055,
         "z": 0.33
       },
       {
         "id": "upper-a",
         "kind": "upper",
-        "w": 0.71,
+        "w": 0.663,
         "d": 0.36,
-        "h": 0.67,
+        "h": 0.65,
         "rotation": 0,
-        "x": 1.23,
+        "hinge": "left",
+        "x": 2.472,
         "z": 0.2
       },
       {
         "id": "upper-b",
         "kind": "upper",
-        "w": 0.7,
+        "w": 0.76,
         "d": 0.36,
-        "h": 0.67,
+        "h": 0.65,
         "rotation": 0,
-        "x": 1.94,
+        "hinge": "right",
+        "x": 1.76,
         "z": 0.2
       },
       {
-        "id": "hood",
-        "kind": "hood",
-        "w": 0.64,
-        "d": 0.34,
-        "h": 0.27,
-        "rotation": 0,
-        "x": 2.62,
-        "z": 0.2
-      },
-      {
-        "id": "upper-c",
-        "kind": "upper",
-        "w": 0.68,
+        "id": "microwave",
+        "kind": "microwave",
+        "w": 0.58,
         "d": 0.36,
-        "h": 0.67,
+        "h": 0.45,
         "rotation": 0,
-        "x": 3.31,
+        "hinge": "left",
+        "x": 1.08,
         "z": 0.2
       },
       {
         "id": "island",
         "kind": "island",
         "w": 1.84,
-        "d": 0.92,
-        "h": 0.92,
+        "d": 0.86,
+        "h": 0.91,
         "rotation": 0,
-        "x": 2.8,
-        "z": 2.02
+        "x": 2.592,
+        "z": 2.1
       },
       {
         "id": "island-lamp",
         "kind": "lamp",
-        "w": 0.58,
+        "w": 0.56,
         "d": 0.45,
-        "h": 0.34,
+        "h": 0.76,
         "rotation": 0,
-        "x": 2.8,
-        "z": 2.02
+        "anchorId": "island",
+        "x": 2.592,
+        "z": 2.1
       },
       {
         "id": "table",
@@ -147,8 +185,8 @@
         "d": 0.66,
         "h": 0.76,
         "rotation": 0,
-        "x": 4.34,
-        "z": 3.57
+        "x": 1.65,
+        "z": 3.98
       },
       {
         "id": "chair-a",
@@ -156,9 +194,9 @@
         "w": 0.44,
         "d": 0.44,
         "h": 0.85,
-        "rotation": 0,
-        "x": 4.34,
-        "z": 2.99
+        "rotation": 270,
+        "x": 0.81,
+        "z": 3.98
       },
       {
         "id": "chair-b",
@@ -166,9 +204,9 @@
         "w": 0.44,
         "d": 0.44,
         "h": 0.85,
-        "rotation": 180,
-        "x": 4.34,
-        "z": 4.15
+        "rotation": 90,
+        "x": 2.49,
+        "z": 3.98
       }
     ],
     "materials": {
@@ -183,34 +221,34 @@
   "estimate_type": "demo_range",
   "estimate": {
     "version": "gallery-demo/1",
-    "low": 220000,
-    "high": 311000,
+    "low": 266000,
+    "high": 378000,
     "currency": "RUB",
     "lines": [
       {
         "category": "Корпус",
-        "low": 71000,
-        "high": 100000
+        "low": 89000,
+        "high": 127000
       },
       {
         "category": "Фасады",
-        "low": 36000,
-        "high": 51000
+        "low": 45000,
+        "high": 64000
       },
       {
         "category": "Столешница",
-        "low": 47000,
-        "high": 67000
+        "low": 61000,
+        "high": 87000
       },
       {
         "category": "Фурнитура",
-        "low": 34000,
-        "high": 48000
+        "low": 36000,
+        "high": 50000
       },
       {
         "category": "Дополнения",
-        "low": 32000,
-        "high": 45000
+        "low": 35000,
+        "high": 50000
       }
     ]
   },
@@ -234,5 +272,5 @@
     "budget_rub": 250000
   },
   "source": "gallery-irkutsk-static-demo",
-  "sketch_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-.15 -.15 5.7 5\" role=\"img\" aria-label=\"Эскиз вашей планировки\"><rect width=\"5.4\" height=\"4.7\" fill=\"#f3efe3\" stroke=\"#514b41\" stroke-width=\".09\"/><rect transform=\"translate(0.53 0.39) rotate(0)\" x=\"-0.33\" y=\"-0.36\" width=\"0.66\" height=\"0.72\" rx=\".035\" fill=\"#91a29d\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.22 0.33) rotate(0)\" x=\"-0.35\" y=\"-0.31\" width=\"0.7\" height=\"0.62\" rx=\".035\" fill=\"#b4aa97\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.92 0.33) rotate(0)\" x=\"-0.35\" y=\"-0.31\" width=\"0.7\" height=\"0.62\" rx=\".035\" fill=\"#91a29d\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.62 0.33) rotate(0)\" x=\"-0.35\" y=\"-0.31\" width=\"0.7\" height=\"0.62\" rx=\".035\" fill=\"#937461\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(3.31 0.33) rotate(0)\" x=\"-0.34\" y=\"-0.31\" width=\"0.68\" height=\"0.62\" rx=\".035\" fill=\"#b4aa97\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.8 2.02) rotate(0)\" x=\"-0.92\" y=\"-0.46\" width=\"1.84\" height=\"0.92\" rx=\".035\" fill=\"#ab8666\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.8 2.02) rotate(0)\" x=\"-0.29\" y=\"-0.225\" width=\"0.58\" height=\"0.45\" rx=\".035\" fill=\"#bfa562\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(4.34 3.57) rotate(0)\" x=\"-0.56\" y=\"-0.33\" width=\"1.12\" height=\"0.66\" rx=\".035\" fill=\"#a98e6f\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(4.34 2.99) rotate(0)\" x=\"-0.22\" y=\"-0.22\" width=\"0.44\" height=\"0.44\" rx=\".035\" fill=\"#bba689\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(4.34 4.15) rotate(180)\" x=\"-0.22\" y=\"-0.22\" width=\"0.44\" height=\"0.44\" rx=\".035\" fill=\"#bba689\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.23 0.2) rotate(0)\" x=\"-0.355\" y=\"-0.18\" width=\"0.71\" height=\"0.36\" rx=\".035\" fill=\"#d0cfc6\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.94 0.2) rotate(0)\" x=\"-0.35\" y=\"-0.18\" width=\"0.7\" height=\"0.36\" rx=\".035\" fill=\"#d0cfc6\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.62 0.2) rotate(0)\" x=\"-0.32\" y=\"-0.17\" width=\"0.64\" height=\"0.34\" rx=\".035\" fill=\"#b8bdb5\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(3.31 0.2) rotate(0)\" x=\"-0.34\" y=\"-0.18\" width=\"0.68\" height=\"0.36\" rx=\".035\" fill=\"#d0cfc6\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><line x1=\"5.4\" y1=\"2.175\" x2=\"5.4\" y2=\"3.725\" stroke=\"#90b8bb\" stroke-width=\".105\"/><line x1=\"4.28\" y1=\"4.7\" x2=\"5.18\" y2=\"4.7\" stroke=\"#f5f2e9\" stroke-width=\".105\"/></svg>"
+  "sketch_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-.15 -.15 5.7 5\" role=\"img\" aria-label=\"Эскиз вашей планировки\"><rect width=\"5.4\" height=\"4.7\" fill=\"#f3efe3\" stroke=\"#514b41\" stroke-width=\".09\"/><rect transform=\"translate(0.46 0.37) rotate(0)\" x=\"-0.32\" y=\"-0.35\" width=\"0.64\" height=\"0.7\" rx=\".035\" fill=\"#91a29d\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.08 0.33) rotate(0)\" x=\"-0.3\" y=\"-0.31\" width=\"0.6\" height=\"0.62\" rx=\".035\" fill=\"#9fa9aa\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.76 0.33) rotate(0)\" x=\"-0.38\" y=\"-0.31\" width=\"0.76\" height=\"0.62\" rx=\".035\" fill=\"#91a29d\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.472 0.33) rotate(0)\" x=\"-0.3315\" y=\"-0.31\" width=\"0.663\" height=\"0.62\" rx=\".035\" fill=\"#b4aa97\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(3.135 0.33) rotate(0)\" x=\"-0.3315\" y=\"-0.31\" width=\"0.663\" height=\"0.62\" rx=\".035\" fill=\"#b4aa97\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(3.798 0.33) rotate(0)\" x=\"-0.3315\" y=\"-0.31\" width=\"0.663\" height=\"0.62\" rx=\".035\" fill=\"#b4aa97\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(4.43 0.33) rotate(0)\" x=\"-0.3\" y=\"-0.31\" width=\"0.6\" height=\"0.62\" rx=\".035\" fill=\"#937461\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(5.055 0.33) rotate(0)\" x=\"-0.325\" y=\"-0.31\" width=\"0.65\" height=\"0.62\" rx=\".035\" fill=\"#b4aa97\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.592 2.1) rotate(0)\" x=\"-0.92\" y=\"-0.43\" width=\"1.84\" height=\"0.86\" rx=\".035\" fill=\"#ab8666\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.592 2.1) rotate(0)\" x=\"-0.28\" y=\"-0.225\" width=\"0.56\" height=\"0.45\" rx=\".035\" fill=\"#bfa562\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.65 3.98) rotate(0)\" x=\"-0.56\" y=\"-0.33\" width=\"1.12\" height=\"0.66\" rx=\".035\" fill=\"#a98e6f\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(0.81 3.98) rotate(270)\" x=\"-0.22\" y=\"-0.22\" width=\"0.44\" height=\"0.44\" rx=\".035\" fill=\"#bba689\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.49 3.98) rotate(90)\" x=\"-0.22\" y=\"-0.22\" width=\"0.44\" height=\"0.44\" rx=\".035\" fill=\"#bba689\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(4.43 0.2) rotate(0)\" x=\"-0.3\" y=\"-0.18\" width=\"0.6\" height=\"0.36\" rx=\".035\" fill=\"#b8bdb5\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(2.472 0.2) rotate(0)\" x=\"-0.3315\" y=\"-0.18\" width=\"0.663\" height=\"0.36\" rx=\".035\" fill=\"#d0cfc6\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.76 0.2) rotate(0)\" x=\"-0.38\" y=\"-0.18\" width=\"0.76\" height=\"0.36\" rx=\".035\" fill=\"#d0cfc6\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><rect transform=\"translate(1.08 0.2) rotate(0)\" x=\"-0.29\" y=\"-0.18\" width=\"0.58\" height=\"0.36\" rx=\".035\" fill=\"#8d9292\" fill-opacity=\".65\" stroke-dasharray=\".07 .04\" stroke=\"#574f43\" stroke-width=\".023\"/><line x1=\"5.4\" y1=\"2.175\" x2=\"5.4\" y2=\"3.725\" stroke=\"#90b8bb\" stroke-width=\".105\"/><line x1=\"4.28\" y1=\"4.7\" x2=\"5.18\" y2=\"4.7\" stroke=\"#f5f2e9\" stroke-width=\".105\"/></svg>"
 }

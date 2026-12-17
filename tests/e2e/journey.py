@@ -18,7 +18,8 @@ def touch_drag(page,selector,dx,dy):
 def planner_journey(page,log,out):
     sel=lambda n:page.locator('[data-pselect="'+n+'"]')
     act=lambda n:page.locator('[data-pa="'+n+'"]').click()
-    sel('preset').select_option('island')
+    page.locator('[data-gm-quick-layout]').select_option('island')
+    page.locator('[data-pexact] summary').click()
     field(page,'width',560);assert state(page)['room']['width']==5.6
     act('openings')
     for opening,value in [('win',235),('entry',415)]:
@@ -39,6 +40,7 @@ def planner_journey(page,log,out):
     assert island(after)!=island(before),'touch drag did not move island'
     act('undo');assert state(page)==before,'undo changed unexpected state'
     act('redo');assert state(page)==after,'redo did not restore drag'
+    page.locator('[data-gm-view=scene]').click()
     rates=[]
     for group,code in [('front','milk'),('top','walnut'),('handle','black')]:
         button=page.locator(f'button[data-material="{group}"][data-code="{code}"]')

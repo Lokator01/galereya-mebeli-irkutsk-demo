@@ -101,41 +101,26 @@ def main(args):
                     expect(page).to_have_url(re.compile('#gm-main$'))
                     page.keyboard.press('Control+Home')
                     log['keyboard_skip_link']=True
-                if name in ('430','1440'):
-                    for button in page.locator('[data-finish]').all():
-                        button.click();expect(button).to_have_attribute('aria-pressed','true')
-                        page.locator('.gs-room picture img').evaluate('img=>img.decode()')
-                    page.locator('[data-finish="0"]').click()
-                if name=='768':
-                    for button in page.locator('[data-cat]').all():
-                        button.click()
-                        page.locator('[data-cat-img]').scroll_into_view_if_needed()
-                        page.locator('[data-cat-img]').evaluate('img=>img.decode()')
-                    page.locator('[data-cat="0"]').click()
                 first_link(page,'#catalog'); assert_fit(page)
+                expect(page.locator('#catalog .gs-category').first).to_be_visible()
+                if name in ('430','1440','768'):
+                    reviews=page.locator('[data-review]')
+                    previous=reviews.inner_text()
+                    page.get_by_role('button',name='Следующий отзыв').click()
+                    assert reviews.inner_text()!=previous,'reviews control did not change'
+                    assert '/tab/reviews' in reviews.locator('a').first.get_attribute('href')
+                    log['review_navigation']=True
                 if name=='768':
-                    for number,layout in [(1,'straight'),(2,'corner'),(0,'island')]:
-                        page.locator('[data-kitchen-variant]').select_option(str(number))
-                        page.locator('[data-cat-img]').evaluate('img=>img.decode()')
-                        page.locator('[data-details]').click()
-                        page.locator('[data-detail-layout]').click()
-                        expect(page.locator('[data-pselect=preset]')).to_have_value(layout)
-                    log['catalog_to_editor_presets']=3
-                if name in ('390','430','webgl-off'):
-                    page.locator('[data-cat="0"]').click()
-                    page.locator('[data-details]').click()
-                    expect(page.locator('dialog.gs-dialog')).to_be_visible()
-                    page.locator('[data-detail-choose]').click()
-                    expect(page.locator('dialog.gs-dialog')).not_to_be_visible()
-                    expect(page.locator('dialog.gm-lead-dialog')).to_be_visible()
-                    page.locator('.gm-lead-close').click()
-                    log['catalog_detail']=True
+                    for layout in ('straight','corner','u','island'):
+                        page.locator(f'[data-layout="{layout}"]').click()
+                        expect(page.locator('[data-gm-quick-layout]')).to_have_value(layout)
+                    log['catalog_to_editor_presets']=4
                 first_link(page,'#planner'); assert_fit(page)
                 if name=='390': planner_journey(page,log,out)
                 if disable or name in ('1440','390'):
-                    page.locator('.gm-launch').click()
+                    page.locator('[data-gm-view=scene]').click()
                     if disable:
-                        status=page.get_by_text(re.compile(r'упрощ[её]н|недоступ|не удалось включить 3D',re.I)).last
+                        status=page.get_by_text(re.compile(r'упрощ[её]н|недоступ|не удалось включить 3D|Эскиз без 3D',re.I)).last
                         expect(status).to_be_visible();log['fallback_text']=status.text_content();screen(page,out,'fallback')
                     else:
                         canvas=page.locator('.gm-viewport canvas:visible').first

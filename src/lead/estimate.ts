@@ -1,10 +1,10 @@
 import type {Project,Item} from '../core'
 import {rates} from './rates'
 export const layoutNames:Record<Project['layout'],string>={straight:'Прямая',corner:'Угловая',u:'П-образная',island:'С островом',custom:'Своя планировка'}
-export const itemNames:Record<Item['kind'],string>={base:'Напольный модуль',upper:'Навесной шкаф',tall:'Пенал',sink:'Мойка',fridge:'Холодильник',oven:'Духовой шкаф',island:'Остров',table:'Стол',chair:'Стул',hood:'Вытяжка',lamp:'Светильник'}
-export const decorNames:Record<string,string>={oak:'Дуб',graphite:'Графит',milk:'Молочный',olive:'Олива',stone:'Камень',walnut:'Орех',chalk:'Мел',brass:'Латунь',black:'Чёрный',steel:'Сталь',tile:'Плитка',linen:'Лён',warm:'Тёплый',neutral:'Нейтральный'}
+export const itemNames:Record<Item['kind'],string>={base:'Напольный модуль',upper:'Навесной шкаф',tall:'Пенал',sink:'Мойка',fridge:'Холодильник',oven:'Духовой шкаф',island:'Остров',table:'Стол',chair:'Стул',hood:'Вытяжка',lamp:'Светильник',cornerBase:'Угловой шкаф',dishwasher:'Посудомоечная машина',microwave:'Микроволновка'}
+export const decorNames:Record<string,string>={oak:'Дуб',graphite:'Графит',milk:'Молочный',olive:'Олива',stone:'Камень',walnut:'Орех',chalk:'Мел',brass:'Латунь',black:'Чёрный',steel:'Сталь',tile:'Плитка',linen:'Лён',warm:'Тёплый',neutral:'Нейтральный',cream:'Кашемир сатин',clay:'Терракота матовая',navy:'Индиго матовый',ash:'Шпон ясеня',travertine:'Светлый травертин',terrazzo:'Терраццо',basalt:'Чёрный базальт',bronze:'Тёплая бронза'}
 export const categoryNames=['Корпус','Фасады','Столешница','Фурнитура','Дополнения']
-const cabinetry=new Set(['base','upper','tall','sink','oven','island'])
+const cabinetry=new Set(['base','upper','tall','sink','oven','island','cornerBase','dishwasher'])
 export const money=(n:number)=>n.toLocaleString('ru-RU')+' ₽'
 export function estimate(p:Project) {
  const m=p.materials, a=[0,0,0,0,0]
@@ -15,7 +15,7 @@ export function estimate(p:Project) {
    a[1]+=i.w*i.h*(i.kind==='oven'?.35:1)*(rates.facadePerM2[m.front]??rates.facadePerM2.milk)
    a[3]+=doors*(rates.fittingPerDoor[m.handle]??rates.fittingPerDoor.steel)
   }
-  if(['base','sink','oven','island'].includes(i.kind))a[2]+=i.w*i.d*(rates.topPerM2[m.top]??rates.topPerM2.chalk)
+  if(['base','sink','oven','island','cornerBase','dishwasher'].includes(i.kind))a[2]+=i.w*i.d*(rates.topPerM2[m.top]??rates.topPerM2.chalk)
   a[4]+=rates.extras[i.kind]??0
  }
  const round=(n:number)=>Math.round(n/rates.roundTo)*rates.roundTo
@@ -26,9 +26,10 @@ export const footprint=(p:Project)=>[p.room.width,p.room.depth,p.room.height].ma
 export function sketch(p:Project){
  const {width:w,depth:d}=p.room
  const num=(n:number)=>Number(n.toFixed(4))
- const fills:Partial<Record<Item['kind'],string>>={upper:'#d0cfc6',fridge:'#91a29d',oven:'#937461',sink:'#91a29d',table:'#a98e6f',chair:'#bba689',lamp:'#bfa562',island:'#ab8666',hood:'#b8bdb5'}
- const items=[...p.items].sort((a,b)=>Number(a.kind==='upper'||a.kind==='hood')-Number(b.kind==='upper'||b.kind==='hood')).map(i=>{
- const upper=i.kind==='upper'||i.kind==='hood'
+ const fills:Partial<Record<Item['kind'],string>>={upper:'#d0cfc6',fridge:'#91a29d',oven:'#937461',sink:'#91a29d',table:'#a98e6f',chair:'#bba689',lamp:'#bfa562',island:'#ab8666',hood:'#b8bdb5',cornerBase:'#aea188',dishwasher:'#9fa9aa',microwave:'#8d9292'}
+ const isUpper=(i:Item)=>i.kind==='upper'||i.kind==='hood'||i.kind==='microwave'
+ const items=[...p.items].sort((a,b)=>Number(isUpper(a))-Number(isUpper(b))).map(i=>{
+ const upper=isUpper(i)
  return '<rect transform="translate('+num(i.x)+' '+num(i.z)+') rotate('+num(i.rotation)+')" x="'+num(-i.w/2)+'" y="'+num(-i.d/2)+'" width="'+num(i.w)+'" height="'+num(i.d)+'" rx=".035" fill="'+(fills[i.kind]??'#b4aa97')+'" '+(upper?'fill-opacity=".65" stroke-dasharray=".07 .04" ':'')+'stroke="#574f43" stroke-width=".023"/>'
  }).join('')
  const openings=p.room.openings.map(o=>{

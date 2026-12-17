@@ -1,10 +1,10 @@
 // Shared by the local bridge and the importable workflow. No outbound calls.
 import type {Project} from '../src/core'
-import {materialOptions} from '../src/core'
+import {materialOptions,ROOM_MAX_SIDE} from '../src/core'
 import {makeCard,choices,contactExample,sampleName,receipt} from '../src/lead/model'
 type Obj=Record<string,unknown>
 const object=(x:unknown):Obj=>{if(!x||typeof x!=='object'||Array.isArray(x))throw Error('object');return x as Obj}
-const exact=(x:unknown,keys:string[]):Obj=>{const v=object(x);if(Object.keys(v).some(k=>!keys.includes(k))||keys.some(k=>!Object.hasOwn(v,k)))throw Error('fields');return v}
+const exact=(x:unknown,keys:string[],extra:string[]=[]):Obj=>{const v=object(x);if(Object.keys(v).some(k=>!keys.includes(k)&&!extra.includes(k))||keys.some(k=>!Object.hasOwn(v,k)))throw Error('fields');return v}
 const number=(n:unknown,min:number,max:number)=>{if(typeof n!=='number'||!Number.isFinite(n)||n<min||n>max)throw Error('number range');return n}
 const one=<T extends string>(x:unknown,options:readonly T[])=>{if(typeof x!=='string'||!options.includes(x as T))throw Error('choice');return x as T}
 const list=(x:unknown,max:number):unknown[]=>{if(!Array.isArray(x)||x.length>max)throw Error('list');return x}
@@ -12,13 +12,13 @@ const id=(x:unknown)=>{if(typeof x!=='string'||!/^[a-zA-Z0-9_-]{1,60}$/.test(x))
 const canonical=(x:unknown):unknown=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)])):x
 function project(raw:unknown):Project{
  const p=exact(raw,['layout','room','materials','items']),r=exact(p.room,['width','depth','height','openings']),m=exact(p.materials,Object.keys(materialOptions))
- const room={width:number(r.width,2,12),depth:number(r.depth,2,12),height:number(r.height,2.2,4.6),openings:list(r.openings,20).map((v)=>{
-  const o=exact(v,['id','kind','wall','offset','width','height','sill'])
-  return {id:id(o.id),kind:one(o.kind,['window','door'] as const),wall:one(o.wall,['north','south','east','west'] as const),offset:number(o.offset,0,12),width:number(o.width,.35,12),height:number(o.height,.3,4.6),sill:number(o.sill,0,4.6)}
+ const room={width:number(r.width,2,ROOM_MAX_SIDE),depth:number(r.depth,2,ROOM_MAX_SIDE),height:number(r.height,2.2,4.6),openings:list(r.openings,20).map((v)=>{
+  const o=exact(v,['id','kind','wall','offset','width','height','sill'],['hinge','swing'])
+  return {id:id(o.id),kind:one(o.kind,['window','door'] as const),wall:one(o.wall,['north','south','east','west'] as const),offset:number(o.offset,0,ROOM_MAX_SIDE),width:number(o.width,.35,ROOM_MAX_SIDE),height:number(o.height,.3,4.6),sill:number(o.sill,0,4.6),...(o.hinge===undefined?{}:{hinge:one(o.hinge,['left','right'] as const)}),...(o.swing===undefined?{}:{swing:one(o.swing,['in','out'] as const)})}
  })}
  const items=list(p.items,90).map(v=>{
-  const i=exact(v,['id','kind','x','z','w','d','h','rotation']),rotation=number(i.rotation,0,270);if(rotation%90!==0)throw Error('rotation')
-  return {id:id(i.id),kind:one(i.kind,['base','upper','tall','sink','fridge','oven','island','table','chair','hood','lamp'] as const),x:number(i.x,0,room.width),z:number(i.z,0,room.depth),w:number(i.w,.22,3.2),d:number(i.d,.2,2.2),h:number(i.h,.18,4.6),rotation}
+  const i=exact(v,['id','kind','x','z','w','d','h','rotation'],['hinge','blind','anchorId']),rotation=number(i.rotation,0,270);if(rotation%90!==0)throw Error('rotation')
+  return {id:id(i.id),kind:one(i.kind,['base','upper','tall','sink','fridge','oven','island','table','chair','hood','lamp','cornerBase','dishwasher','microwave'] as const),x:number(i.x,0,room.width),z:number(i.z,0,room.depth),w:number(i.w,.22,3.2),d:number(i.d,.2,2.2),h:number(i.h,.18,4.6),rotation,...(i.hinge===undefined?{}:{hinge:one(i.hinge,['left','right'] as const)}),...(i.blind===undefined?{}:{blind:one(i.blind,['left','right'] as const)}),...(i.anchorId===undefined?{}:{anchorId:id(i.anchorId)})}
  })
  for(const os of [room.openings,items])if(new Set(os.map(x=>x.id)).size!==os.length)throw Error('duplicate component')
  for(const o of room.openings){const l=o.wall==='north'||o.wall==='south'?room.width:room.depth;if(o.offset-o.width/2<-.001||o.offset+o.width/2>l+.001||o.sill+o.height>room.height+.001)throw Error('opening outside room')}

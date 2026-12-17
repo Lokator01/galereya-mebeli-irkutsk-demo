@@ -1,102 +1,60 @@
 import './site.css'
+import {albumArt} from './album-art'
+import {mountCompanyGallery} from './company-gallery'
 
-/** Inset editorial room and facades are original, pre-rendered Blender views. */
-const base = import.meta.env.BASE_URL+'art/'
-const place='https://2gis.ru/irkutsk/firm/70000001044959993'
-const album='https://2gis.ru/irkutsk/gallery/firm/70000001044959993'
-const external='target="_blank" rel="noopener noreferrer"'
-const finishes=[
- {key:'graphite',file:'graphite',name:'Графит',color:'#434845',detail:'Тёмный матовый фасад',caption:'Графит и орех'},
- {key:'milk',file:'linen',name:'Лён',color:'#d7cdb5',detail:'Светлый матовый фасад',caption:'Лён и орех'},
- {key:'olive',file:'olive',name:'Олива',color:'#80856a',detail:'Оливковый матовый фасад',caption:'Олива и орех'},
+const place = 'https://2gis.ru/irkutsk/firm/70000001044959993'
+const reviews = `${place}/tab/reviews`
+const ext = 'target="_blank" rel="noopener noreferrer"'
+const out = '<span class="gs-out" aria-hidden="true">↗</span>'
+const mark = `<svg class="gs-monogram" viewBox="0 0 42 46" aria-hidden="true" fill="none"><path d="M4 42V6h26v6H10v30zm14 0V20h6l6 10 6-10h4v22h-5V29l-5 8-7-10v15z" fill="currentColor"/></svg><span class="gs-wordmark">Галерея <i>Мебели</i></span>`
+const comments = [
+ {subject:'Кухня на заказ',quote:'Сроки не сорвали, доставили всё в целости.'},
+ {subject:'Выбор кровати',quote:'Помогла нам подобрать кровать и все необходимые варианты к ней.'},
+ {subject:'Ожидание расчёта',quote:'Стоимость столешницы сообщили через неделю.'}
 ]
-const categories=[
- {nav:'Кухни',title:'Кухня с островом',sub:'Совмещает рабочую поверхность и место для завтрака. Рифлёное дерево сочетается с ровной плоскостью матовых фасадов.',img:'atelier-graphite.webp',note:'Кухни по индивидуальным размерам',structure:'Остров, колонны для техники, рабочая линия',detail:'Фасады и столешницу удобно сравнить сначала в одном ракурсе. В планировщике можно изменить размеры комнаты, переставить технику и подобрать другую компоновку.',alt:'Концепт кухни: остров с рифлёным фасадом, дерево и тёмные навесные шкафы'},
- {nav:'Шкафы',title:'Шкаф с открытой нишей',sub:'За высокими дверями спрятано основное хранение. Небольшая открытая секция оставляет место для книг и любимых вещей.',img:'storage.svg',note:'Корпусная мебель',structure:'Закрытые секции, открытые полки',detail:'Для обсуждения с салоном пригодятся ширина ниши, высота потолка и список вещей: что нужно повесить, сложить на полки или убрать из виду.',alt:'Авторский эскиз шкафа с деревянными фасадами и книжными полками'},
- {nav:'Спальни',title:'Кровать с деревянным изголовьем',sub:'Широкое изголовье объединяет кровать и прикроватную тумбу в одну спокойную линию.',img:'bed.svg',note:'Кровати, тумбы и матрасы',structure:'Каркас, изголовье, прикроватная тумба',detail:'Перед подбором уточните размер матраса, свободный проход по обе стороны кровати и нужна ли дополнительная система хранения.',alt:'Авторский эскиз кровати с деревянным изголовьем и тумбой'},
- {nav:'Гостиные',title:'Низкая ТВ-тумба',sub:'Подвесные полки не перегружают стену. Закрытые секции тумбы оставляют провода и технику за фасадами.',img:'living.svg',note:'ТВ-тумбы и корпусная мебель',structure:'ТВ-тумба, полки, закрытые секции',detail:'При подборе важно учесть ширину экрана и расположение розеток. Навесные полки можно обсудить отдельно от основной тумбы.',alt:'Авторский эскиз невысокой деревянной ТВ-тумбы с полкой'},
- {nav:'Детские',title:'Место для учёбы',sub:'Рабочая поверхность, полки и шкаф собраны вдоль одной стены. На столе остаётся место для тетради и лампы.',img:'kids.svg',note:'Детская мебель',structure:'Стол, полки, шкаф',detail:'Для своего варианта измерьте свободную стену и отметьте, с какой стороны находится окно. Высоту стола и состав хранения можно обсудить в салоне.',alt:'Авторский эскиз детской мебели с письменным столом, шкафом и полками'},
+const categories = [
+ {name:'Кухни',desc:'Для разговора с дизайнером пригодятся длины стен и список техники. Если пока знаете только примерную площадь, начните с планировки.', kitchen:true},
+ {name:'Шкафы и гостиные',desc:'Измерьте свободную стену и отметьте розетки. Подумайте, что хочется спрятать за фасадами, а что оставить на открытых полках.', kitchen:false},
+ {name:'Спальни',desc:'Запишите размер матраса и ширину проходов по бокам кровати. Так в салоне проще сравнить размеры каркаса и тумб.', kitchen:false},
+ {name:'Детские',desc:'Перед визитом измерьте стену для письменного стола и отметьте, с какой стороны окно. Запишите, сколько места нужно под одежду и книги.', kitchen:false}
 ]
-const kitchenVariants=[
- {...categories[0],layout:'island',name:'С островом'},
- {nav:'Кухни',layout:'straight',name:'Прямая',title:'Кухня в одну линию',sub:'Мойка, рабочая поверхность и техника стоят вдоль одной стены. Остальная часть комнаты остаётся свободной.',img:'straight.svg',note:'Кухни по индивидуальным размерам',structure:'Рабочая линия, навесные шкафы, высокий пенал',detail:'Хорошая отправная точка для узкой комнаты. Укажите длину стены и отметьте место подвода воды, прежде чем выбирать ширину модулей.',alt:'Авторский эскиз прямой кухни со светлыми фасадами и пеналом'},
- {nav:'Кухни',layout:'corner',name:'Угловая',title:'Кухня вокруг угла',sub:'Две рабочие линии образуют угол. Короткое крыло добавляет поверхность, на которую можно поставить мелкую технику.',img:'corner.svg',note:'Кухни по индивидуальным размерам',structure:'Угловая компоновка, рабочая линия, навесные шкафы',detail:'Проверьте длину обеих стен, сторону открывания двери и свободное место перед техникой. Эти параметры можно отредактировать в плане.',alt:'Авторский эскиз угловой кухни с ореховой столешницей и оливковыми фасадами'},
-]
-const wordmark='<span class="gs-wordmark">Галерея <i>Мебели</i></span>'
-function arrow(angle=false){return angle?'<span class="gs-link-glyph" aria-hidden="true">↗</span>':'<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 25 14" width="25" height="14"><path d="M1 7h21m-6-6 6 6-6 6"/></svg>'}
-function finishArt(f:typeof finishes[number]){return base+'atelier-'+f.file}
+function sketch(){return `<svg viewBox="0 0 360 184" aria-label="Эскиз угловой кухни, вид сверху" role="img" fill="none" stroke="currentColor" stroke-linejoin="round"><g stroke-width="2"><path d="M21 164V20h134m74 0h110v144h-85m-56 0H21"/><path d="M155 20h74m-74-3h74" stroke-width="1"/><path d="M23 23h89v31H52v76H23zM114 23h57v31h-57zM173 23h57v31h-57zM232 23h59v31h-59zM293 23h43v31h-43z"/><rect x="129" y="27" width="27" height="20" rx="3"/><path d="M141 32v-8h8"/><rect x="26" y="77" width="22" height="32" rx="1"/><g stroke-width="1"><circle cx="32" cy="84" r="3"/><circle cx="42" cy="84" r="3"/><circle cx="32" cy="102" r="3"/><circle cx="42" cy="102" r="3"/></g><rect x="155" y="92" width="63" height="38" rx="8"/><path d="M164 90v-4h13v4m20 0v-4h13v4m-46 42v4h13v-4m20 0v4h13v-4"/></g><path stroke-width="1" stroke-dasharray="3 4" d="M198 161a54 54 0 0 1 54-54"/><path d="M253 108v56"/></svg>`}
+
 export function mountSite(root:HTMLElement):{planner:HTMLElement;scene:HTMLElement;lead:HTMLElement}{
  const s=<T extends HTMLElement=HTMLElement>(sel:string)=>root.querySelector<T>(sel)!
  root.innerHTML=`
- <a href="#gm-main" class="gs-skip">Перейти к содержанию</a>
- <header class="gs-header" id="gm-top"><div class="gs-headerrow gs-wrap">
-  <a class="gs-logo" href="#gm-top" aria-label="Галерея Мебели, на главную">${wordmark}</a>
-  <span class="gs-location">Мебельный салон<br><b>Иркутск</b></span>
-  <nav aria-label="Основная навигация" class="gs-nav" id="gm-navigation"><a href="#catalog">Каталог</a><a href="#planner">Планировщик</a><a href="#contacts">Салон</a><a href="#lead" class="gs-request">Подобрать по бюджету</a></nav>
-  <a class="gs-mobile-catalog" href="#catalog">Каталог</a>
-  <button type="button" class="gs-burger" aria-expanded="false" aria-controls="gm-navigation" aria-label="Открыть меню"><i></i><i></i></button>
+ <a href="#gm-main" class="gs-skip">К содержанию</a>
+ <header class="gs-header" id="gm-top" tabindex="-1"><div class="gs-headerrow gs-wrap">
+  <a class="gs-logo" href="#gm-top" aria-label="Галерея Мебели, на главную">${mark}</a><span class="gs-city">Иркутск</span>
+  <nav aria-label="Основная навигация" class="gs-nav" id="gm-navigation"><a href="#catalog">Ассортимент</a><a href="#reviews">Отзывы</a><a href="#contacts">Контакты</a><a href="#planner" class="gs-nav-planner">Планировщик кухни</a></nav>
+  <button type="button" class="gs-burger" aria-expanded="false" aria-controls="gm-navigation" aria-label="Открыть меню"><span>Меню</span><i></i></button>
  </div></header>
- <main id="gm-main" class="gs-main">
- <section class="gs-hero gs-wrap" aria-labelledby="gm-offer">
-  <div class="gs-hero-intro"><div><p class="gs-kicker"><span class="gs-rule"></span>Кухни на заказ <span class="gs-dot">·</span> Иркутск</p><h1 id="gm-offer">Кухня <em>по вашим</em> размерам.</h1></div>
-  <a class="gs-jump" href="#catalog">Смотреть каталог ${arrow()}</a></div>
-  <div class="gs-workbench">
-   <figure class="gs-room"><picture><source media="(max-width:600px)" srcset="${finishArt(finishes[0])}-small.webp"><img width="1500" height="905" fetchpriority="high" src="${finishArt(finishes[0])}.webp" alt="Авторский концепт кухни с ореховым островом, светлой столешницей и матовыми фасадами"></picture><figcaption><span class="gs-captionline"></span>Интерьерный концепт</figcaption></figure>
-   <div class="gs-workpanel"><div class="gs-panel-top"><span class="gs-label">Палитра фасадов</span><h2>Примерьте<br><em>оттенок.</em></h2></div>
-    <div class="gs-samples" role="group" aria-label="Сменить оттенок фасадов">${finishes.map((f,i)=>`<button type="button" data-finish="${i}" aria-label="Выбрать фасад: ${f.name}" aria-pressed="${i===0}" style="--finish:${f.color}"><span></span></button>`).join('')}</div>
-    <div class="gs-finish-txt" aria-live="polite"><strong>${finishes[0].caption}</strong><span>Фасады и дерево</span></div>
-    <div class="gs-panel-action"><a class="gs-cta" href="#planner" data-apply-finish>Спроектировать кухню ${arrow()}</a><a href="#lead" class="gs-textlink">Подобрать без 3D</a></div>
-   </div>
-  </div>
-  <div class="gs-hero-foot"><span>Демонстрационная концепция для Галереи Мебели, не официальный сайт.</span><a href="${album}" ${external}>Фото салона в 2ГИС ${arrow(true)}</a></div>
- </section>
- <section class="gs-gallery gs-wrap" id="catalog" aria-labelledby="gm-cat-head"><div class="gs-sectionhead"><div><p class="gs-kicker"><span class="gs-rule"></span>Каталог</p><h2 class="gs-display" id="gm-cat-head">Мебель <em>для дома.</em></h2></div><p>Выберите комнату, чтобы рассмотреть один из концептов. Реальные образцы смотрите в альбоме салона.</p></div>
- <div class="gs-cats" role="group" aria-label="Категории мебели">${categories.map((c,i)=>`<button type="button" data-cat="${i}" aria-pressed="${!i}">${c.nav}</button>`).join('')}</div>
- <article class="gs-feature"><div class="gs-ft-img"><img data-cat-img loading="lazy" decoding="async" width="750" height="452" alt=""><span>Концепт</span></div><div class="gs-ft-txt" aria-live="polite"><p class="gs-label" data-cat-note></p><label class="gs-layout-field">Планировка <select data-kitchen-variant aria-label="Планировка концепта">${kitchenVariants.map((v,i)=>`<option value="${i}">${v.name}</option>`).join('')}</select></label><h3 data-cat-title></h3><p data-cat-sub></p><button class="gs-linebutton" type="button" data-details>Рассмотреть ${arrow()}</button></div></article>
- <dialog class="gs-dialog" aria-labelledby="gm-detail-title"><div class="gs-dialogbody"><button type="button" aria-label="Закрыть карточку" class="gs-close">×</button><img loading="lazy" decoding="async" class="gs-dialog-img" alt=""><div class="gs-dtxt"><span class="gs-label">Демонстрационный концепт</span><h2 id="gm-detail-title"></h2><p data-detail-desc></p><p><strong>Состав:</strong> <span data-detail-struct></span>.</p><p class="gs-minor">Иллюстрация создана для примера. Наличие и исполнение уточняются в салоне.</p><div class="gs-detail-actions"><a href="#planner" class="gs-linebutton" data-detail-layout>Открыть эту планировку</a><a href="#lead" class="gs-cta" data-detail-choose>Указать пожелания ${arrow()}</a></div></div></div></dialog>
- </section>
- <section class="gs-studio-wrap" id="planner" aria-labelledby="gm-studio-head"><div class="gs-wrap"><div class="gs-sectionhead"><div><p class="gs-kicker"><span class="gs-rule"></span>Планировочная мастерская</p><h2 class="gs-display" id="gm-studio-head">Соберите <em>свою кухню.</em></h2></div><p>Начните с готовой планировки. Задайте размеры комнаты, расставьте модули и проверьте, как всё будет смотреться в объёме.</p></div><div data-gm-planner></div><div data-gm-scene></div></div></section>
+ <main class="gs-main" id="gm-main" tabindex="-1">
+ <section class="gs-hero" aria-labelledby="gm-offer"><div class="gs-intro"><div class="gs-intro-inner">
+  <p class="gs-kicker gs-loc">Мебельный салон в Иркутске</p>
+  <h1 id="gm-offer">Кухни <em>на заказ</em><br> по вашим<br class="gs-hero-break"> размерам.</h1>
+  <p class="gs-deck">Разместите шкафы и технику в своей комнате. С готовой планировкой проще обсудить мебель и бюджет в салоне.</p>
+  <div class="gs-actions"><a class="gs-cta" href="#planner">Спланировать кухню</a><a class="gs-herolink" href="#contacts">Как добраться в салон</a></div>
+ </div></div><div class="gs-cover" aria-hidden="true"><div class="gs-cover-page"><div class="gs-cover-cap"><span>Галерея Мебели</span><span>Иркутск</span></div><div class="gs-cover-title">Мебель <i>для дома</i></div>${albumArt}<div class="gs-cover-foot"><span>ТЦ «Адмирал»</span><span>Сурнова, 29/1</span></div></div></div></section>
+ <div class="gs-under"><div class="gs-wrap"><span>Иркутск <i>·</i> ТЦ «Адмирал»</span><a href="#contacts">Сурнова, 29/1</a><small>Демо для салона, не официальный сайт</small></div></div>
+ <section id="catalog" class="gs-collection gs-wrap" aria-labelledby="gm-collection"><div class="gs-collection-copy"><p class="gs-kicker">Мебельный салон</p><h2 class="gs-display" id="gm-collection">Подберём <em>для вашей комнаты.</em></h2><p>Кухню удобно начать с плана, шкаф с размеров ниши, а кровать с выбора матраса. Выберите, какую комнату обставляете.</p><p class="gs-small-note" data-gs-gallery-note>Фотографии салона в эту версию пока не добавлены.</p>
+ </div><div class="gs-directory"><p class="gs-kicker">Что вы подбираете?</p>${categories.map((c,i)=>`<details class="gs-category" name="gs-furniture-room" ${!i?'open':''}><summary>${c.name}<span aria-hidden="true"></span></summary><div><p>${c.desc}</p><a class="gs-inline" href="${c.kitchen?'#planner':'#contacts'}">${c.kitchen?'Открыть планировщик':'Где находится салон'}</a></div></details>`).join('')}</div></section>
+ <section class="gs-planner-invite" aria-labelledby="gm-try"><div class="gs-wrap gs-invite-inner"><div class="gs-plan-drawing">${sketch()}</div><div><p class="gs-kicker">Планировщик кухни</p><h2 class="gs-display" id="gm-try">А у вас <em>поместится?</em></h2><p>Задайте длину стен, передвиньте шкафы и технику. Переключитесь в 3D, чтобы посмотреть на кухню изнутри.</p><div class="gs-actions"><a href="#planner" class="gs-cta">Открыть планировщик</a><a href="#lead" class="gs-inline">Перейти к расчёту</a></div><div class="gs-presets"><small>Начать с готовой планировки:</small><div>${[['straight','Прямая'],['corner','Угловая'],['u','П-образная'],['island','С островом']].map(([key,title])=>`<a href="#planner" data-layout="${key}">${title}</a>`).join('')}</div></div></div></div></section>
+ <section id="reviews" class="gs-reviews gs-wrap" aria-labelledby="gm-reviews-title"><div class="gs-review-head"><p class="gs-kicker">Покупатели о салоне</p><h2 class="gs-display" id="gm-reviews-title">Что говорят <em>после заказа.</em></h2><a href="${reviews}" ${ext} class="gs-inline">Все отзывы в 2ГИС ${out}</a></div><div class="gs-review-panel"><div data-review aria-live="polite" aria-atomic="true"></div><div class="gs-review-bar"><span data-review-count></span><div><button type="button" class="gs-review-prev" aria-label="Предыдущий отзыв">←</button><button type="button" class="gs-review-next" aria-label="Следующий отзыв">→</button></div></div></div></section>
+ <section id="contacts" class="gs-contact" aria-labelledby="gm-address"><div class="gs-wrap gs-contact-inner"><div><p class="gs-kicker">Мебельный салон</p><h2 class="gs-display" id="gm-address">Приезжайте <em>в «Адмирал».</em></h2><p>Иркутск, ул. Сурнова, 29/1<br>2-й и 3-й этажи</p><a class="gs-inline" href="${place}" ${ext}>Показать на карте ${out}</a></div><div class="gs-visit"><span>Связаться с салоном</span><a class="gs-phone" href="tel:+79021722111">+7 902 172-21-11</a><a class="gs-inline" href="https://t.me/+79025679139" ${ext}>Написать в Telegram ${out}</a><small>Актуальные часы работы указаны <a href="${place}" ${ext}>в карточке салона</a>.</small></div></div></section>
+ <section class="gs-studio-wrap" id="planner" aria-labelledby="gm-studio-head"><div class="gs-wrap"><h2 id="gm-studio-head" class="gs-display">Планировщик кухни</h2><div data-gm-planner></div><div data-gm-scene></div></div></section>
  <section id="lead" aria-labelledby="gm-estimate-title"><div data-gm-lead></div></section>
- <section class="gs-process-section"><div class="gs-wrap gs-process"><div><p class="gs-kicker"><span class="gs-rule"></span>Что дальше</p><h2 class="gs-display">От идеи <br><em>к мебели.</em></h2></div><dl><div><dt>Пожелания и размеры</dt><dd>Подготовьте примерный план, бюджет и фотографии понравившихся решений. Даже если замеров пока нет, можно начать с идеи.</dd></div><div><dt>Проект и отделка</dt><dd>В салоне обсудите компоновку, фасады, столешницу, фурнитуру и размещение техники.</dd></div><div><dt>Расчёт и согласование</dt><dd>Уточните точную стоимость, сроки, доставку и монтаж у консультанта до оформления заказа.</dd></div></dl></div></section>
- <section class="gs-wrap gs-contacts" id="contacts" aria-labelledby="gm-address"><div class="gs-sectionhead"><div><p class="gs-kicker"><span class="gs-rule"></span>Мебельный салон</p><h2 class="gs-display" id="gm-address">Увидимся <em>в Иркутске.</em></h2></div><a class="gs-linebutton" ${external} href="${place}">Открыть в 2ГИС ${arrow(true)}</a></div>
- <div class="gs-contactrow"><div><b>Как найти</b><p>ул. Сурнова, 29/1<br>ТЦ «Адмирал», 2-й и 3-й этажи</p></div><div><b>Время работы</b><p>Ежедневно<br>10:00–19:00</p></div><div><b>Контакты салона</b><p><a href="tel:+79021722111">+7 902 172-21-11</a><br><a href="tel:+79025679139">+7 902 567-91-39</a></p></div><div><b>О салоне</b><p><a ${external} href="${place}/tab/reviews">Отзывы в 2ГИС ↗</a><br><a ${external} href="https://t.me/+79025679139">Telegram ↗</a></p></div></div>
- </section></main>
- <footer class="gs-footer"><div class="gs-wrap"><a class="gs-logo" href="#gm-top">${wordmark}</a><p>Демонстрационная концепция, не официальный сайт.<br>Работа формы локальная. Реальные заявки не отправляются.</p><a class="gs-top" href="#gm-top">Наверх ↑</a></div></footer>`
- let chosen=0,category=0,kitchenIndex=0
- const catData=()=>category===0?kitchenVariants[kitchenIndex]:categories[category]
- const menu=s<HTMLButtonElement>('.gs-burger'),nav=s('.gs-nav')
- function closeMenu(){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Открыть меню');nav.classList.remove('gs-open')}
- menu.addEventListener('click',()=>{if(menu.getAttribute('aria-expanded')==='true')closeMenu();else{menu.setAttribute('aria-expanded','true');menu.setAttribute('aria-label','Закрыть меню');nav.classList.add('gs-open')}})
- nav.addEventListener('click',closeMenu);root.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('gs-open')){closeMenu();menu.focus()}})
- let imageEpoch=0
- root.querySelectorAll<HTMLButtonElement>('[data-finish]').forEach((el,i)=>el.addEventListener('click',()=>{
-  if(chosen===i)return
-  chosen=i;const epoch=++imageEpoch,f=finishes[i],room=s('.gs-room'),img=s<HTMLImageElement>('.gs-room picture img')
-  root.querySelectorAll('[data-finish]').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
-  const last=room.querySelector<HTMLImageElement>('.gs-fade-shot')
-  const old=last?.currentSrc||img.currentSrc
-  last?.remove()
-  let hold:HTMLImageElement|undefined
-  if(old&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   hold=new Image();hold.src=old;hold.alt='';hold.setAttribute('aria-hidden','true');hold.className='gs-fade-shot';room.insertBefore(hold,room.querySelector('figcaption'))
-  }
-  s<HTMLSourceElement>('.gs-room source').srcset=finishArt(f)+'-small.webp'
-  img.src=finishArt(f)+'.webp';img.alt='Интерьерный концепт: '+f.detail.toLowerCase()+', тёплый орех и светлый камень'
-  s('.gs-finish-txt strong').textContent=f.caption
-  if(hold){const overlay=hold;img.decode().then(()=>{
-   if(epoch!==imageEpoch)return
-   if(typeof overlay.animate!=='function'){overlay.remove();return}
-   const anim=overlay.animate([{opacity:1},{opacity:0}],{duration:280,easing:'ease-out',fill:'forwards'});anim.onfinish=()=>overlay.remove()
-  }).catch(()=>overlay.remove())}
- }))
- s('[data-apply-finish]').addEventListener('click',()=>document.dispatchEvent(new CustomEvent('gm:choose-finish',{detail:{front:finishes[chosen].key}})))
- function renderCategory(i:number){category=i;const c=catData();s('.gs-layout-field').hidden=i!==0;const img=s<HTMLImageElement>('[data-cat-img]');img.src=base+c.img;img.alt=c.alt;s('[data-cat-note]').textContent=c.note;s('[data-cat-title]').textContent=c.title;s('[data-cat-sub]').textContent=c.sub;root.querySelectorAll('[data-cat]').forEach((el,n)=>el.setAttribute('aria-pressed',String(n===i)))}
- root.querySelectorAll('[data-cat]').forEach((el,i)=>el.addEventListener('click',()=>renderCategory(i)));renderCategory(0)
- s<HTMLSelectElement>('[data-kitchen-variant]').addEventListener('change',e=>{kitchenIndex=Number((e.target as HTMLSelectElement).value);renderCategory(0)})
- const dlg=s<HTMLDialogElement>('.gs-dialog');const close=()=>dlg.close()
- s('[data-details]').addEventListener('click',()=>{const c=catData();s('[data-detail-layout]').hidden=category!==0;s('#gm-detail-title').textContent=c.title;s('[data-detail-desc]').textContent=c.detail;s('[data-detail-struct]').textContent=c.structure;const img=s<HTMLImageElement>('.gs-dialog-img');img.src=base+c.img;img.alt=c.alt;dlg.showModal()})
- s('.gs-close').addEventListener('click',close);dlg.addEventListener('click',e=>{if(e.target===dlg)close()})
- s('[data-detail-layout]').addEventListener('click',()=>{if(category!==0)return;document.dispatchEvent(new CustomEvent('gm:choose-layout',{detail:{layout:kitchenVariants[kitchenIndex].layout}}));close()})
- s('[data-detail-choose]').addEventListener('click',()=>{const c=catData();document.dispatchEvent(new CustomEvent('gm:catalog-choice',{detail:{title:c.title,category:c.nav}}));close()})
+ </main><footer class="gs-footer"><div class="gs-wrap"><a class="gs-logo" href="#gm-top">${mark}</a><p>Демонстрационная версия. Расчёт ориентировочный, заявки в салон не отправляются.</p><a href="#gm-top" class="gs-top">Наверх ↑</a></div></footer><a class="gs-float-top" href="#gm-top" hidden aria-label="Вернуться наверх"><b aria-hidden="true">↑</b><span>Наверх</span></a>`
+ mountCompanyGallery(root)
+ const burger=s<HTMLButtonElement>('.gs-burger'),nav=s('.gs-nav');function fold(){nav.classList.remove('gs-open');burger.setAttribute('aria-expanded','false');burger.setAttribute('aria-label','Открыть меню')}
+ burger.addEventListener('click',()=>{if(nav.classList.contains('gs-open'))fold();else{nav.classList.add('gs-open');burger.setAttribute('aria-expanded','true');burger.setAttribute('aria-label','Закрыть меню')}});nav.addEventListener('click',fold)
+ root.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('gs-open')){fold();burger.focus()}})
+ document.addEventListener('pointerdown',e=>{if(e.target instanceof Element&&!e.target.closest('.gs-header'))fold()})
+ let active=0;const paintReview=()=>{const {quote,subject}=comments[active];s('[data-review]').innerHTML=`<p class="gs-kicker">${subject}</p><blockquote>«${quote}»</blockquote><p class="gs-review-by">Фрагмент отзыва · <a href="${reviews}#:~:text=${encodeURIComponent(quote)}" ${ext}>Отзыв в 2ГИС ${out}</a></p>`;s('[data-review-count]').textContent=`${active+1} из ${comments.length}`};paintReview()
+ s('.gs-review-next').addEventListener('click',()=>{active=(active+1)%comments.length;paintReview()});s('.gs-review-prev').addEventListener('click',()=>{active=(active+comments.length-1)%comments.length;paintReview()})
+ for(const a of root.querySelectorAll<HTMLAnchorElement>('[data-layout]'))a.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('gm:choose-layout',{detail:{layout:a.dataset.layout}})))
+ const back=s('.gs-float-top');let raf=0;function sync(){raf=0;back.hidden=window.scrollY<Math.min(460,innerHeight*.65)||s('.gs-header').getClientRects().length===0||location.hash==='#planner'||location.hash==='#lead'}function tick(){if(!raf)raf=requestAnimationFrame(sync)}
+ window.addEventListener('scroll',tick,{passive:true});window.addEventListener('resize',tick);window.addEventListener('hashchange',tick);tick()
+ for(const a of root.querySelectorAll<HTMLAnchorElement>('[href="#gm-top"]'))a.addEventListener('click',()=>{s('#gm-top').focus({preventScroll:true});window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})})
  return {planner:s('[data-gm-planner]'),scene:s('[data-gm-scene]'),lead:s('[data-gm-lead]')}
 }

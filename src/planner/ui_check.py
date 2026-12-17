@@ -26,8 +26,9 @@ with sync_playwright() as pw:
         def opening(key):return next(o for o in state()['room']['openings'] if o['id']==key)
         for layout in ['straight','corner','u','custom','island']:
             pick('preset',layout);assert state()['layout']==layout
+        page.locator('[data-pexact] summary').click();original_width=state()['room']['width']
         field('width',620);assert state()['room']['width']==6.2
-        act('undo');assert state()['room']['width']==5.4
+        act('undo');assert state()['room']['width']==original_width
         act('redo');assert state()['room']['width']==6.2
         field('height',302);assert state()['room']['height']==3.02
         view=page.locator('.gp-board')
@@ -52,7 +53,18 @@ with sync_playwright() as pw:
             assert abs(new['x']-start[0])+abs(new['z']-start[1])>.1,(width,key,new)
             return new
         for key in ['fridge','island','table','chair-b']:drag_item(key,.25,.24)
-        last=item('chair-b');act('undo');assert item('chair-b')!=last;act('redo');assert item('chair-b')==last
+        last=item('chair-b')
+        if touch:
+            # Exercise the reported Chromium path: pointer events arrive, but no
+            # browser-generated activation follows. Only the fallback may undo.
+            page.evaluate('''window.blockUndoCompat=e=>{if(e.isTrusted&&e.target.closest('[data-pa=undo]'))e.stopImmediatePropagation()};document.addEventListener('click',blockUndoCompat,true)''')
+            page.locator('[data-pa=undo]').tap()
+            page.evaluate("document.removeEventListener('click',blockUndoCompat,true)")
+        else:act('undo')
+        assert item('chair-b')!=last
+        if touch:page.locator('[data-pa=redo]').tap()
+        else:act('redo')
+        assert item('chair-b')==last
         # along each opening wall, then select explicit opposite wall
         for key in ['entry','win']:
             o=opening(key);room=state()['room']
@@ -89,6 +101,41 @@ with sync_playwright() as pw:
             assert state()==before_pinch;act('fit')
         before=state();page.reload();ready();assert state()==before
         act('reset');assert state()['layout']=='corner';act('undo');assert state()==before
+        # Entering an exact area is independent of a layout preset (both comma and dot).
+        act('room');area=page.locator('[data-pfield="area"]')
+        for value in ['220,6','900','16.25']:
+            area.fill(value);act('area-apply');r=state()['room']
+            assert abs(r['width']*r['depth']-float(value.replace(',','.')))<.08
+        prev=state();area.fill('901');act('area-apply')
+        assert state()==prev and area.get_attribute('aria-invalid')=='true'
+        area.fill('220');area.press('Enter')
+        exact=page.locator('[data-pexact]')
+        if not exact.evaluate('(s)=>s.open'):exact.locator('summary').click()
+        field('width',1755);field('depth',1501)
+        assert state()['room']['width']==17.55 and state()['room']['depth']==15.01
+        before=state();act('empty');empty=state()
+        assert not empty['items'] and not empty['room']['openings'] and empty['room']['width']==17.55
+        act('undo');assert state()==before;act('redo');assert state()==empty
+        act('reset');assert state()['layout']=='corner' and len(state()['items'])>0
+        # The hood is a single explicit insertion, not a second click handler or auto companion.
+        act('items');pick('kind','hood')
+        old=state()['items'];add_button=page.locator('[data-pa=additem]')
+        (add_button.tap if touch else add_button.click)()
+        now=state()['items']
+        assert len(now)==len(old)+1 and now[-1]['kind']=='hood'
+        assert sum(i['kind']=='hood' for i in now)==sum(i['kind']=='hood' for i in old)+1
+        assert page.locator('[data-pdraw-item="'+now[-1]['id']+'"]').count()==1
+        act('openings');pick('opening','entry')
+        for side in ['north','east','south','west']:
+            pick('wall',side)
+            for swing in ['out','in']:
+                pick('swing',swing)
+                for hinge in ['right','left']:
+                    pick('hinge',hinge)
+                    matrix=page.locator('[data-popening="entry"] [data-pdoor-leaf]').get_attribute('transform')
+                    assert matrix==f'scale({-1 if hinge=="right" else 1},{-1 if swing=="out" else 1})'
+                    assert opening('entry')['swing']==swing and opening('entry')['hinge']==hinge
+        print(f'{width}px: area (including 900 m²), invalid input, exact large dimensions, empty/reset/undo, one hood, door swing and hinges on every wall PASS',flush=True)
         assert not errors,errors
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         print(f'{width}px {"CDP touch" if touch else "mouse"}: presets, size controls, wall, 4 item drags, 2 opening drags, constraints, add/remove/rotate, layer, collision, undo/redo, zoom/pan, pinch (touch) and reload PASS',flush=True)

@@ -1,39 +1,26 @@
-"""Private local Chromium UI test. CHROMIUM_PATH=/path/to/chrome python src/site/ui_check.py URL [screenshots-dir]"""
+"""Exercise the landing page and its native links at the same entry point as visitors. No external actions."""
 import os,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-base=sys.argv[1]
-folder=Path(sys.argv[2]) if len(sys.argv)>2 else None
-if folder:folder.mkdir(parents=True,exist_ok=True)
+url=sys.argv[1]; evidence=Path(sys.argv[2]) if len(sys.argv)>2 else None
+if evidence:evidence.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
- br=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
- for width in (360,390,430,768,1440):
-  page=br.new_page(viewport={'width':width,'height':845},is_mobile=width<641,has_touch=width<641,reduced_motion='reduce')
-  errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
-  page.goto(base,wait_until='networkidle');page.evaluate('document.fonts.ready');page.locator('.gs-room img').wait_for()
-  assert page.evaluate('document.documentElement.scrollWidth')==width
-  if folder and width in (390,1440): page.screenshot(path=str(folder/('hero-'+str(width)+'.png')))
-  print(width,'viewport fitted, initial photo width',page.locator('.gs-room img').evaluate('e=>e.naturalWidth'),flush=True)
-  if width==390:
-   page.get_by_role('button',name='Открыть меню').click();page.locator('#gm-navigation a[href="#catalog"]').click();assert page.url.endswith('#catalog')
-   for category in ('Шкафы','Спальни','Гостиные','Детские','Кухни'):
-    page.get_by_role('button',name=category,exact=True).click();page.get_by_role('button',name='Рассмотреть').click();assert page.locator('dialog.gs-dialog').evaluate('e=>e.open');page.get_by_role('button',name='Закрыть карточку').click()
-   page.get_by_role('button',name='Спальни',exact=True).click();page.get_by_role('button',name='Рассмотреть').click();page.get_by_role('link',name='Указать пожелания').click();assert page.url.endswith('#lead')
-   page.locator('.gm-lead-dialog[open] .gm-lead-close').click()
-   page.get_by_role('button',name='Кухни',exact=True).click()
-   for idx,layout in [(0,'island'),(1,'straight'),(2,'corner')]:
-    page.locator('[data-kitchen-variant]').select_option(str(idx))
-    page.get_by_role('button',name='Рассмотреть').click()
-    page.get_by_role('link',name='Открыть эту планировку').click()
-    assert page.url.endswith('#planner')
-    assert page.locator('[data-pselect=preset]').input_value()==layout
-   print('mobile menu, five catalog cards, closing, lead path: passed')
-  for key,name,slug in [('graphite','Графит','graphite'),('milk','Лён','linen'),('olive','Олива','olive')]:
-   button=page.get_by_role('button',name='Выбрать фасад: '+name);button.click()
-   page.wait_for_function("s=>{const i=document.querySelector('.gs-room img');return i.currentSrc.includes(s)&&i.complete&&i.naturalWidth>0}",arg='atelier-'+slug,timeout=5000)
-   assert button.get_attribute('aria-pressed')=='true';assert page.locator('.gs-finish-txt strong').inner_text().startswith(name)
-  assert not errors,errors
-  page.locator('[data-apply-finish]').click();assert page.url.endswith('#planner');assert page.locator('[data-material=front][data-code=olive]').get_attribute('aria-pressed')=='true'
-  print(width,'three finishes decoded, choice applied to planner; no pageerror')
-  page.close()
- br.close()
+    br=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
+    for width in (320,390,430,768,1440):
+        page=br.new_page(viewport={'width':width,'height':844},has_touch=width<641,reduced_motion='reduce')
+        errors=[];page.on('pageerror',lambda e: errors.append(str(e)));page.goto(url,wait_until='networkidle');page.evaluate('document.fonts.ready')
+        assert page.evaluate('document.documentElement.scrollWidth')==width
+        assert page.locator('#gm-offer').is_visible() and not page.locator('[data-finish]').count()
+        assert not page.locator('.gs-hero img').count() or page.locator('.gs-owned-hero img').count()
+        if evidence and width in (390,1440):page.screenshot(path=str(evidence/f'home-{width}.png'))
+        if width<=640:
+            page.get_by_role('button',name='Открыть меню').click();page.locator('#gm-navigation a[href="#catalog"]').click();assert page.url.endswith('#catalog')
+        page.locator('summary').filter(has_text='Спальни').click();assert page.locator('.gs-category[open] summary').inner_text()=='Спальни'
+        page.locator('.gs-review-next').click();assert page.locator('[data-review-count]').inner_text()=='2 из 3';page.locator('.gs-review-prev').click();assert page.locator('[data-review-count]').inner_text()=='1 из 3'
+        assert page.locator('[data-review] a').get_attribute('href').startswith('https://2gis.ru/irkutsk/firm/70000001044959993/tab/reviews')
+        page.locator('.gs-float-top').click();page.wait_for_function('window.scrollY<3');assert page.url.endswith('#gm-top')
+        if width==390:
+            page.locator('.gs-presets [data-layout="u"]').click();assert page.url.endswith('#planner');assert page.locator('[data-gm-quick-layout]').input_value()=='u'
+        assert not errors,errors
+        print(width,'px: viewport, sections, native navigation, review paging, back-to-top OK');page.close()
+    br.close()

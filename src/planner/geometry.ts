@@ -2,10 +2,10 @@ import type {Item, Project, Opening} from '../core'
 export const round=(n:number)=>Math.round(n*1000)/1000
 export const clamp=(n:number,min:number,max:number)=>Math.max(min, Math.min(n,Math.max(min,max)))
 export const cm=(n:number)=>String(Math.round(n*100))
-export const names:Record<Item['kind'],string>={base:'Напольный модуль',upper:'Навесной шкаф',tall:'Пенал',sink:'Мойка',fridge:'Холодильник',oven:'Духовой шкаф',island:'Остров',table:'Стол',chair:'Стул',hood:'Вытяжка',lamp:'Светильник'}
+export const names:Record<Item['kind'],string>={base:'Напольный модуль',cornerBase:'Угловая тумба',dishwasher:'Посудомоечная машина',microwave:'Микроволновая печь',upper:'Навесной шкаф',tall:'Пенал',sink:'Мойка',fridge:'Холодильник',oven:'Духовой шкаф',island:'Остров',table:'Стол',chair:'Стул',hood:'Вытяжка',lamp:'Светильник'}
 export const layouts:Record<Project['layout'],string>={straight:'Прямая',corner:'Угловая',u:'П-образная',island:'С островом',custom:'Свой эскиз'}
 export const walls:Record<Opening['wall'],string>={north:'Верхняя',east:'Правая',south:'Нижняя',west:'Левая'}
-export const sizes:Record<Item['kind'],[number,number,number]>={base:[.6,.6,.85],upper:[.6,.34,.72],tall:[.6,.6,2.1],sink:[.8,.6,.85],fridge:[.65,.68,1.87],oven:[.6,.6,.85],island:[1.35,.8,.9],table:[1.2,.72,.75],chair:[.45,.45,.82],hood:[.6,.35,.32],lamp:[.36,.36,.25]}
+export const sizes:Record<Item['kind'],[number,number,number]>={base:[.6,.6,.85],cornerBase:[1.2,.62,.91],dishwasher:[.6,.62,.91],microwave:[.6,.36,.45],upper:[.6,.34,.72],tall:[.6,.6,2.1],sink:[.8,.6,.85],fridge:[.65,.68,1.87],oven:[.6,.6,.85],island:[1.35,.8,.9],table:[1.2,.72,.75],chair:[.45,.45,.82],hood:[.6,.35,.32],lamp:[.36,.36,.25]}
 export const horizontal=(wall:Opening['wall'])=>wall==='north'||wall==='south'
 export const wallLength=(p:Project,wall:Opening['wall'])=>horizontal(wall)?p.room.width:p.room.depth
 export const bounds=(i:Item)=>{
@@ -52,7 +52,7 @@ export function intersects(a:Item,b:Item){
  }
  return true
 }
-function floor(i:Item,p:Project){return i.kind==='upper'?Math.max(.5,Math.min(1.48,p.room.height-i.h-.03)):i.kind==='hood'?Math.min(1.65,p.room.height-.3):i.kind==='lamp'?p.room.height-Math.min(i.h,p.room.height-.24):0}
+function floor(i:Item,p:Project){return (i.kind==='upper'||i.kind==='microwave')?Math.max(.5,Math.min(1.48,p.room.height-i.h-.03)):i.kind==='hood'?Math.min(1.65,p.room.height-.3):i.kind==='lamp'?p.room.height-Math.min(i.h,p.room.height-.24):0}
 export function issues(p:Project,onlyId=''){
  const warnings:{ids:string[];text:string}[]=[]
  for(let a=0;a<p.items.length;a++)for(let b=a+1;b<p.items.length;b++){
@@ -71,14 +71,21 @@ export function issues(p:Project,onlyId=''){
 }
 export function suggest(i:Item,p:Project){
  const step=.2,b=bounds(i),center={x:p.room.width/2,z:p.room.depth/2}
- const candidates=[center]
- for(let x=b.x;x<=p.room.width-b.x+.001;x+=step)for(let z=b.z;z<=p.room.depth-b.z+.001;z+=step)candidates.push({x,z})
- candidates.sort((a,b)=>Math.hypot(a.x-center.x,a.z-center.z)-Math.hypot(b.x-center.x,b.z-center.z))
- const test={...p,items:[...p.items,i]}
- for(const pt of candidates){
-  i.x=pt.x;i.z=pt.z
+ const freeAt=(x:number,z:number)=>{
+  i.x=x;i.z=z
   const collided=p.items.some(j=>{const y=floor(i,p),yy=floor(j,p);return Math.min(y+i.h,yy+j.h)-Math.max(y,yy)>.02 && intersects(i,j)})
-  if(!collided&&!issues({...test,items:[i]},i.id).length){place(i,p,false);return}
+  return !collided&&!issues({...p,items:[i]},i.id).length
+ }
+ if(freeAt(center.x,center.z)){place(i,p,false);return}
+ // Walk outward by rings. Each grid point is visited once, with bounded memory
+ // even in a 30 × 30 m room; most insertions find a free position in a few steps.
+ const search=(u:number,v:number)=>{
+  const x=center.x+u*step,z=center.z+v*step
+  return x>=b.x&&x<=p.room.width-b.x&&z>=b.z&&z<=p.room.depth-b.z&&freeAt(x,z)
+ }
+ for(let r=1;r<=Math.ceil(Math.max(p.room.width,p.room.depth)/(2*step));r++){
+  for(let k=-r;k<=r;k++)if(search(k,-r)||search(k,r)){place(i,p,false);return}
+  for(let k=1-r;k<r;k++)if(search(-r,k)||search(r,k)){place(i,p,false);return}
  }
  i.x=center.x;i.z=center.z;place(i,p,false)
 }
