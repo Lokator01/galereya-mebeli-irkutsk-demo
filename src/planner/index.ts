@@ -1,5 +1,5 @@
 import type {Store,Project,Item,Opening} from '../core'
-import {ROOM_MAX_SIDE,roomArea,roomSizeForArea} from '../core'
+import {ROOM_MAX_SIDE,roomArea,roomSizeForArea,changeCornerSink} from '../core'
 import {attr,drawing,itemTransform,openingTransform,aperture,wallGrips,roomShell,furniture} from './drawing'
 import {cm,round,clamp,names,layouts,walls,sizes,horizontal,wallLength,physicalFit,place,fitOpening,issues,suggest} from './geometry'
 import './style.css'
@@ -28,7 +28,7 @@ const sanitizeRoom=(p:Project)=>{
 export function mountPlanner(root:HTMLElement,store:Store):void {
  let p=store.get(),tab:Section='room',selected='',snap=true,upper=false,zoom=1,pan={x:0,z:0},drag:Drag|undefined
  let showExact=false,syncRoom=false,frame=0,pending:{g:Drag,dx:number,dz:number}|undefined
- const uid=id('gp'), pick={kind:'base' as Item['kind']},pts=new Map<number,XY>()
+ const uid=id('gp'), pick={kind:'base' as Item['kind']|'integrated-fridge'|'corner-upper'},pts=new Map<number,XY>()
  let pinch:{a:number,b:number,len:number,zoom:number,center:XY,pan:XY,scale:number}|undefined, pinchLock=false
  root.innerHTML=`<section class="gm-plan" aria-label="Редактор плана кухни">
  <div class="gp-top"><label class="gp-toplabel"><span>Планировка</span><select data-pselect="preset" aria-label="Планировка">${options(Object.entries(layouts),p.layout)}</select></label><div class="gp-top-actions">${btn('undo','Отменить','Отменить последнее изменение')}${btn('redo','Вернуть','Повторить изменение')}</div></div>
@@ -62,18 +62,26 @@ export function mountPlanner(root:HTMLElement,store:Store):void {
   <details data-pexact class="gp-exact"${showExact?' open':''}><summary>Точные размеры <small data-psize>${roomSummary()}</small></summary>
   ${fields([['width','Ширина',p.room.width,200,ROOM_MAX_SIDE*100],['depth','Глубина',p.room.depth,200,ROOM_MAX_SIDE*100],['height','Высота потолка',p.room.height,220,460]])}
   <p class="gp-sub">Сторона от 200 до ${ROOM_MAX_SIDE*100} см. Размер меняется по Enter или при выходе из поля. Стену также можно потянуть на плане.</p></details>
+  ${p.layout!=='custom'?`<div class="gp-room-actions">${btn('reapply','Заново расставить по планировке')}</div>
+  <p class="gp-sub">Заменит мебель в эскизе готовой расстановкой. Размеры, проёмы и отделка сохранятся. Действие можно отменить.</p>`:''}
   <div class="gp-room-actions">${btn('empty','Очистить комнату')}${btn('reset','Исходный проект')}</div>
+  ${(p.layout==='corner'||p.layout==='u')&&p.items.filter(i=>i.kind==='cornerBase').length>p.items.filter(i=>i.kind==='upper'&&i.blind).length?'<p class="gp-sub">Не у каждого угла есть место под навесной шкаф. Готовая расстановка не перекрывает окно и оставляет место у вытяжки и высокой техники.</p>':''}
   <p class="gp-sub">Очистка уберёт мебель, двери и окна, но оставит размеры и отделку. Исходный проект вернёт готовую кухню.</p>`
+ const insertFor=(i:Item)=>i.kind==='base'&&i.w>=.44&&i.w<=.82&&i.d>=.52&&i.h>=.78?'dishwasher':i.kind==='upper'&&!i.blind&&i.w>=.48&&i.w<=.85&&i.d>=.3?'microwave':i.kind==='tall'&&i.w>=.54&&i.w<=.82&&i.h>=1.65?'fridge':undefined
  const selectField=(key:string,label:string,opts:[string,string][],val:string)=>`<label class="gp-pick">${label}<select data-pselect="${key}">${options(opts,val)}</select></label>`
  function itemPanel(){
   const i=item(),list=p.items.filter(i=>high(i)===upper)
-  const opts:listPair[] = list.map((it,j)=>[it.id,names[it.kind]+' · '+(j+1)])
+  const opts:listPair[] = list.map((it,j)=>[it.id,(it.kind==='upper'&&it.blind?'Угловой навесной шкаф':names[it.kind])+' · '+(j+1)])
   return `<h3>Мебель и техника</h3>
-  <label class="gp-pick" for="${uid}-kind">Новый предмет</label><div class="gp-add"><select id="${uid}-kind" data-pselect="kind">${options(Object.entries(names),pick.kind)}</select>${btn('additem','Добавить',undefined,'gp-primary')}</div>
+  <label class="gp-pick" for="${uid}-kind">Новый предмет</label><div class="gp-add"><select id="${uid}-kind" data-pselect="kind">${options(Object.entries(names).flatMap(([key,label]):[string,string][]=>key==='fridge'?[[key,'Холодильник · отдельно стоящий'],['integrated-fridge','Холодильник · встроенный']]:key==='upper'?[[key,label],['corner-upper','Угловой навесной шкаф']]:[[key,label]]),pick.kind)}</select>${btn('additem','Добавить',undefined,'gp-primary')}</div>
   <hr class="gp-divider"><div class="gp-form">${selectField('layer','Ряд мебели',[['low','Нижний ряд'],['high','Верхний ряд']],upper?'high':'low')}${selectField('item','Предмет на плане',[['','Выберите…'],...opts],selected)}</div>
-  ${i?fields([['w','Ширина',i.w,22,320],['d','Глубина',i.d,20,220],['h','Высота',i.h,18,Math.floor((p.room.height-.08)*100)],['x','Центр слева',i.x,0,Math.round(p.room.width*100)],['z','Центр сверху',i.z,0,Math.round(p.room.depth*100)]])
+  ${i?fields([['w','Ширина',i.w,i.kind==='upper'&&i.blind?43:22,320],['d','Глубина',i.d,i.kind==='upper'&&i.blind?43:20,220],['h','Высота',i.h,18,Math.floor((p.room.height-.08)*100)],['x','Центр слева',i.x,0,Math.round(p.room.width*100)],['z','Центр сверху',i.z,0,Math.round(p.room.depth*100)]])
+   + (i.kind==='fridge'?selectField('installation','Исполнение холодильника',[['freestanding','Отдельно стоящий'],['integrated','Встроенный за фасадом']],i.installation??'freestanding'):'')
+   +(insertFor(i)?'<div class="gp-inline">'+btn('insert-appliance',({dishwasher:'Встроить посудомойку',microwave:'Встроить микроволновку',fridge:'Встроить холодильник'} as const)[insertFor(i)!])+'</div>':'')
+   +(i.cornerSink?selectField('sink-shape','Форма чаши',[['rect','Прямоугольная'],['round','Круглая']],i.sinkShape??'rect'):'')
+   +(i.kind==='cornerBase'?'<div class="gp-inline">'+btn('corner-sink',i.cornerSink?'Снять угловую мойку':'Сделать угловую мойку')+'</div><p class="gp-sub">Мойка переедет в угол; корпус и соседние шкафы останутся на месте.</p>':'')
    +(hinged(i)?selectField('item-hinge','Петли, если смотреть на фасад',[['left','Слева'],['right','Справа']],i.hinge??'left'):'')
-   +(i.kind==='cornerBase'?selectField('blind','Неподвижная часть фасада',[['left','Слева'],['right','Справа']],i.blind??'right'):'')
+   +(i.kind==='cornerBase'||i.kind==='upper'&&i.blind?selectField('blind',i.kind==='upper'?'Смежная стена угла':'Неподвижная часть фасада',[['left','Слева'],['right','Справа']],i.blind??'right'):'')
    +`<p class="gp-sub">Угол: ${i.rotation}°. Чтобы передвинуть, потяните предмет за середину.</p>`
    :'<p class="gp-sub">Коснитесь предмета на плане или выберите его из списка. Навесные шкафы и вытяжку ищите в верхнем ряду.</p>'}`
  }
@@ -108,15 +116,16 @@ export function mountPlanner(root:HTMLElement,store:Store):void {
  function refresh(){if(selected&&!item()&&!opening())selected='';shape.value=p.layout;panelOnly();paint();warnings()}
  function choose(t:Section,v:string){tab=t;selected=v;const it=item();if(it)upper=high(it);tell('');refresh()}
  let revisions=0
- function commit(fn:(d:Project)=>void){const rev=revisions;store.edit(fn);if(rev===revisions){p=store.get();refresh()}}
- function add(kind:Item['kind']|Opening['kind']){
+ function commit(fn:(d:Project)=>void,origin?:'wall-resize'){const rev=revisions;store.edit(fn,origin);if(rev===revisions){p=store.get();refresh()}}
+ function add(request:Item['kind']|Opening['kind']|'integrated-fridge'|'corner-upper'){
+  const kind=request==='integrated-fridge'?'fridge':request==='corner-upper'?'upper':request
   if(kind==='door'||kind==='window'){
    if(p.room.openings.length>=20){tell('В этом проекте уже 20 проёмов. Уберите один, чтобы добавить новый.');return}
    const newId=id(kind);selected=newId;tab='openings'
    commit(d=>{const wall=kind==='window'?'north':'west';d.room.openings.push({id:newId,kind,wall,offset:round(wallLength(d,wall)/2),width:kind==='door'?.9:1.2,height:kind==='door'?2.1:1.2,sill:kind==='door'?0:.95})})
   }else{
    if(p.items.length>=90){tell('Достигнут предел в 90 предметов.');return}
-   const [w,d,h]=sizes[kind],o:Item={id:id(kind),kind,x:0,z:0,w,d,h,rotation:0};selected=o.id;upper=high(o);tab='items';suggest(o,p);commit(v=>v.items.push(o))
+   const [w,d,h]=request==='corner-upper'?[.68,.68,.65]:sizes[kind],o:Item={id:id(kind),kind,x:0,z:0,w,d,h,rotation:0,...(request==='integrated-fridge'?{installation:'integrated' as const}:request==='corner-upper'?{blind:'right' as const}:{})};selected=o.id;upper=high(o);tab='items';suggest(o,p);commit(v=>v.items.push(o))
   }
  }
  function turn(){if(!item())return;commit(p=>{const o=p.items.find(i=>i.id===selected)!;o.rotation=(o.rotation+90)%360;if(physicalFit(o,p))place(o,p,false);else{o.rotation=(o.rotation+270)%360;tell('Для поворота не хватает места между стенами.')}})}
@@ -163,11 +172,27 @@ export function mountPlanner(root:HTMLElement,store:Store):void {
   else if(a==='fit'){zoom=1;pan={x:0,z:0};viewOnly()}
   else if(a==='undo')store.undo();else if(a==='redo')store.redo()
   else if(a==='rotate')turn();else if(a==='delete')remove()
+  else if(a==='corner-sink'&&item()?.kind==='cornerBase'){
+   const removeBasin=!!item()?.cornerSink
+   let note:string|undefined
+   commit(d=>{note=changeCornerSink(d,selected)})
+   tell(note??(removeBasin?'Угловая мойка снята. Изменение можно отменить.':'Угловая мойка установлена. Положение тумбы сохранено.'))
+  }
+  else if(a==='insert-appliance'&&item()&&insertFor(item()!)){
+   commit(d=>{const i=d.items.find(i=>i.id===selected)!,k=insertFor(i);if(!k)return;i.kind=k
+    if(k==='fridge')i.installation='integrated'
+    if(k==='microwave')i.h=Math.min(i.h,.46)
+   });tell('Техника встроена вместо модуля. Положение сохранено.')
+  }
   else if(a==='additem')add(pick.kind);else if(a==='door'||a==='window')add(a)
   else if(a==='area-apply')applyArea()
   else if(a==='empty'){
    zoom=1;pan={x:0,z:0};tab='room';selected='';commit(d=>{d.layout='custom';d.items=[];d.room.openings=[]})
    tell('Комната пуста. Вернуть мебель и проёмы можно кнопкой «Отменить».')
+  }
+  else if(a==='reapply'&&p.layout!=='custom'){
+   const rev=revisions,problem=store.preset(p.layout,true)
+   tell(problem??(rev===revisions?'Уже применена актуальная расстановка.':'Расстановка обновлена. Размеры, проёмы и отделка сохранены.'))
   }
   else if(a==='reset'){zoom=1;pan={x:0,z:0};tab='room';selected='';store.reset();refresh();tell('Исходная планировка восстановлена. Её можно отменить.')}
  })
@@ -196,8 +221,10 @@ export function mountPlanner(root:HTMLElement,store:Store):void {
   if(el.hasAttribute('data-psnap')){snap=el.checked;return}
   if(t==='preset'){selected='';tab='room';zoom=1;pan={x:0,z:0};const reason=store.preset(el.value as Project['layout']);refresh();if(typeof reason==='string')tell(reason);return}
   if(t==='item'||t==='opening'){choose(t==='item'?'items':'openings',el.value);return}
-  if(t==='kind'){pick.kind=el.value as Item['kind'];return}
+  if(t==='kind'){pick.kind=el.value as typeof pick.kind;return}
   if(t==='layer'){upper=el.value==='high';choose('items',p.items.find(i=>high(i)===upper)?.id??'');return}
+  if(t==='sink-shape'&&item()?.cornerSink){commit(d=>{d.items.find(i=>i.id===selected)!.sinkShape=el.value==='round'?'round':'rect'});return}
+  if(t==='installation'&&item()?.kind==='fridge'){commit(d=>{const i=d.items.find(i=>i.id===selected)!;i.installation=el.value==='integrated'?'integrated':'freestanding'});return}
   if((t==='item-hinge'||t==='blind')&&item()){commit(d=>{const i=d.items.find(i=>i.id===selected)!;i[t==='blind'?'blind':'hinge']=el.value==='right'?'right':'left'});return}
   if((t==='hinge'||t==='swing')&&opening()?.kind==='door'){commit(d=>{const o=d.room.openings.find(o=>o.id===selected)!;if(t==='hinge')o.hinge=el.value==='right'?'right':'left';else o.swing=el.value==='out'?'out':'in'});return}
   if(t==='wall'&&opening()){commit(d=>{const o=d.room.openings.find(o=>o.id===selected)!;o.wall=el.value as Opening['wall'];fitOpening(o,d)});return}
@@ -207,7 +234,7 @@ export function mountPlanner(root:HTMLElement,store:Store):void {
   const v=el.valueAsNumber/100
   el.removeAttribute('aria-invalid')
   if(tab==='room'&&['width','depth','height'].includes(f)){const k=f as 'width'|'depth'|'height';if(p.room[k]===v)store.keepRoom?.();else resizeRoom(d=>{d.room[k]=v});tell('Размер комнаты: '+roomSummary()+'.');return}
-  if(tab==='items'&&item()){commit(d=>{const it=d.items.find(i=>i.id===selected)!;if(['w','d','h','x','z'].includes(f)){const k=f as 'w'|'d'|'h'|'x'|'z',prev=it[k];it[k]=v;if(!physicalFit(it,d)){it[k]=prev;tell('Предмет не помещается между стенами.')}else{place(it,d,false);if(Math.abs(it[k]-v)>.01)tell('Край предмета остановлен у стены.')}}});return}
+  if(tab==='items'&&item()){commit(d=>{const it=d.items.find(i=>i.id===selected)!;if(['w','d','h','x','z'].includes(f)){const k=f as 'w'|'d'|'h'|'x'|'z',prev=it[k];if(it.cornerSink&&(k==='w'&&v<1.08||k==='d'&&v<.52)){tell('Сначала снимите угловую мойку, чтобы уменьшить тумбу.');return}it[k]=v;if(!physicalFit(it,d)){it[k]=prev;tell('Предмет не помещается между стенами.')}else{place(it,d,false);if(Math.abs(it[k]-v)>.01)tell('Край предмета остановлен у стены.')}}});return}
   if(tab==='openings'&&opening()){commit(d=>{const o=d.room.openings.find(o=>o.id===selected)!,k=({offset:'offset',ow:'width',oh:'height',sill:'sill'} as const)[f as 'oh'];if(k){o[k]=v;fitOpening(o,d);if(Math.abs(o[k]-v)>.01)tell('Проём ограничен размерами стены.')}})}
  })
  function limitPan(){
@@ -226,7 +253,7 @@ export function mountPlanner(root:HTMLElement,store:Store):void {
   const was=drag;drag=undefined;svg.removeAttribute('data-moving')
   if(!cancel&&was?.changed&&was.preview){
    const proj=was.preview
-   const before=revisions;commit(d=>{d.room=proj.room;d.items=proj.items});if(before===revisions)previewEvent(p,was,true);if(was.mode==='wall')tell('Стена перемещена. Проверьте расположение у её нового края.')
+   const before=revisions;commit(d=>{d.room=proj.room;d.items=proj.items},was.mode==='wall'?'wall-resize':undefined);if(before===revisions)previewEvent(p,was,true);if(was.mode==='wall')tell('Стена перемещена. Проверьте расположение у её нового края.')
   }else if(was){if(was.preview)previewEvent(was.original,was,true);paint()}
  }
  function nearestWall(pt:XY,d:Project):Opening['wall']{

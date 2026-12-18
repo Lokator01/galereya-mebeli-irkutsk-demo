@@ -3,6 +3,16 @@ import type {Item, Project} from '../core';
 import type {Mats} from './surfaces';
 import {box as b,cyl as cy,tor,tube,turned,rounded as face,splash,group} from './geometry';
 
+// Rounded panels expand ~1.25 mm on either side of the nominal rectangle.
+// Removing 5 mm from each pitch leaves about 2.5 mm *clear* between fronts.
+const faceAllowance=.005;
+function frontAxis(pivot:T.Group,offset:number){
+ // Put the pin at the outside face; otherwise a 24 mm leaf swings through a
+ // closed neighbour when a real 2–3 mm reveal replaces the old oversized slot.
+ pivot.position.z+=offset;
+ for(const child of pivot.children)child.position.z-=offset;
+ for(const zone of (pivot.userData.collider??[]) as T.Box3[]){zone.min.z-=offset;zone.max.z-=offset}
+}
 export type Joint={id:string;name:string;pivot:T.Group;move:'drawer'|'door'|'hatch';closed:number;open:number;amount:number;target:number};
 function ware(g:T.Object3D,m:Mats,x:number,y:number,z:number,scale=1) {
  const q=group(g,x,y,z);q.scale.setScalar(scale);
@@ -28,18 +38,39 @@ function pull(g:T.Object3D,m:Mats,x:number,y:number,z:number,length:number,verti
  b(h,finish,length,.012,.014,0,0,.03);
  for(const side of [-1,1]) b(h,finish,.012,.015,.029,side*(length*.42),0,.017)
 }
-function sinkTop(g:T.Object3D,m:Mats,w:number,d:number,y:number) {
- const bw=Math.min(w*.61,.5),bd=Math.min(d*.55,.36),s=.027,deep=.145,ww=w+.018,dd=d+.027;
+function sinkTop(g:T.Object3D,m:Mats,w:number,d:number,y:number,blind=0,round=false) {
+ const w0=Math.min(w*.61,.5),d0=Math.min(d*.55,.36),bw=blind?Math.min(.395,w0):w0,bd=blind?Math.min(.247,d0):d0,s=.027,deep=.145,ww=w+.018,dd=d+.027;
+ const radius=Math.min(.203,w*.35,d*.319);
+ if(blind||round){
+ // A cutout is subtracted from the same stone mesh, using the exact bowl pose.
+ // At the minimum 1.08 × .52 m, the bowl, collar and tap stay inside the body.
+ const yaw=-blind*Math.PI/6,c=Math.cos(yaw),sn=Math.sin(yaw),x=-blind*.084,z=blind?.019:0;
+ const slab=new T.Shape([new T.Vector2(-ww/2,-dd/2),new T.Vector2(ww/2,-dd/2),new T.Vector2(ww/2,dd/2),new T.Vector2(-ww/2,dd/2)]);
+ const corners=round?Array.from({length:56},(_,j)=>[Math.cos(-j*Math.PI/28)*radius,Math.sin(-j*Math.PI/28)*radius]):[[-bw/2,-bd/2],[-bw/2,bd/2],[bw/2,bd/2],[bw/2,-bd/2]];
+ const notch=new T.Path(corners.map(([u,v])=>new T.Vector2(x+u*c+v*sn,-(z-u*sn+v*c))));notch.closePath();slab.holes.push(notch);
+ const geometry=new T.ExtrudeGeometry(slab,{depth:.035,bevelEnabled:false,curveSegments:1}),stone=new T.Mesh(geometry,m.top);
+ stone.rotation.x=-Math.PI/2;stone.position.y=y-.0175;stone.castShadow=stone.receiveShadow=true;g.add(stone);
+ const rotated=group(g,x,0,z);rotated.rotation.y=yaw;g=rotated;
+ }else{
  // Surround the real opening; there is no solid slab beneath the basin.
  b(g,m.top,(ww-bw)/2,.035,dd,-(ww+bw)/4,y,0);b(g,m.top,(ww-bw)/2,.035,dd,(ww+bw)/4,y,0);
- for(const sign of [-1,1]){b(g,m.top,bw,.035,(dd-bd)/2,0,y,sign*(dd+bd)/4);
+ for(const sign of [-1,1])b(g,m.top,bw,.035,(dd-bd)/2,0,y,sign*(dd+bd)/4);
+ }
+ if(round){
+ const r=radius,profile=[[.001,-deep],[r*.74,-deep],[r*.85,-deep+.015],[r-.003,.013],[r+.011,.018],[r+.011,.024],[r-.012,.024],[r-.016,.013],[r*.82,-deep+.021],[r*.72,-deep+.009],[.001,-deep+.009]];
+ const mesh=new T.Mesh(new T.LatheGeometry(profile.map(([rr,yy])=>new T.Vector2(rr,yy)),56),m.metal);
+ mesh.position.y=y;mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);cy(g,m.black,s,s,.004,0,y-deep+.012,0);
+ }else{
+ for(const sign of [-1,1]){
  b(g,m.metal,bw+.017,.01,.014,0,y+.021,sign*bd/2);b(g,m.metal,.014,.01,bd+.017,sign*bw/2,y+.021,0);
  b(g,m.metal,bw,deep,.009,0,y-deep/2,sign*bd/2);b(g,m.metal,.009,deep,bd,sign*bw/2,y-deep/2,0)}
  b(g,m.metal,bw,.009,bd,0,y-deep,0);cy(g,m.black,s,s,.005,0,y-deep+.009,0);
- const tz=-bd/2-.055;
+ }
+ const tz=-(round?radius:bd/2)-.055;
  cy(g,m.metal,.023,.025,.057,0,y+.045,tz);
  tube(g,m.metal,[[0,y+.055,tz],[0,y+.28,tz],[0,y+.325,tz+.055],[0,y+.30,tz+.115],[0,y+.24,tz+.12]],.012);
  b(g,m.metal,.011,.077,.012,.034,y+.13,tz).rotation.x=.17;
+ return g
 }
 export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  const g=group(root,i.x,0,i.z);g.rotation.y=-i.rotation*Math.PI/180;
@@ -75,11 +106,47 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  }
  const hi=k==='upper'||k==='microwave';const lift=hi?Math.max(.5,Math.min(1.48,p.room.height-h-.03)):0;
  g.position.y=lift;
+ if(k==='upper'&&i.blind){
+ const sign=i.blind==='right'?1:-1;
+ // A five-sided wall cabinet: both backs stand on the walls, the fifth side
+ // is a real diagonal opening, and horizontal shelves follow the case shape.
+ const frame=.019,cutX=w*(.36/.68),cutZ=d*(.36/.68);
+ const pts=[[-half,-dep],[half,-dep],[half,dep],[half-cutX,dep],[-half,-dep+cutZ]].map(([x,z])=>new T.Vector2(x*sign,z));
+ const solid=(height:number,thickness:number,mat:T.Material,inset=0)=>{
+ const poly=new T.Shape(),center=new T.Vector2(sign*half*.18,-dep*.13);
+ pts.forEach((v,n)=>{
+ const q=v.clone().lerp(center,inset);if(n===0)poly.moveTo(q.x,-q.y);else poly.lineTo(q.x,-q.y)
+ });poly.closePath();
+ const geometry=new T.ExtrudeGeometry(poly,{depth:thickness,bevelEnabled:false,curveSegments:1});
+ const o=new T.Mesh(geometry,mat);o.rotation.x=-Math.PI/2;o.position.y=height;o.castShadow=o.receiveShadow=true;g.add(o);
+ };
+ solid(0,frame,m.shell);solid(h-frame,frame,m.shell);
+ for(const [u,v] of [[0,1],[1,2],[2,3],[4,0]]){
+ const A=pts[u],B=pts[v],wall=b(g,m.shell,A.distanceTo(B),h,.018,(A.x+B.x)/2,h/2,(A.y+B.y)/2);
+ wall.rotation.y=-Math.atan2(B.y-A.y,B.x-A.x);
+ }
+ for(const level of [.34,.67])solid(h*level,.017,m.shell,.095);
+ const ends=sign===1?[pts[4],pts[3]]:[pts[3],pts[4]],A=ends[0],B=ends[1],theta=Math.atan2(B.y-A.y,B.x-A.x);
+ const length=A.distanceTo(B),f=group(g,(A.x+B.x)/2,0,(A.y+B.y)/2);f.rotation.y=-theta;
+ const stile=.022;
+ for(const k of [-1,1])b(f,m.front,stile,h,.025,k*(length-stile)*.5,h*.5,.03035);
+ // Allow for the bevel of the diagonal leaf as well as the clear seam.
+ const leafW=Math.max(.05,length-2*(stile+.00385)),leafH=h-.008,hand=i.hinge==='right'?-1:1;
+ const q=group(f,-hand*leafW/2,h*.5,.030);
+ face(q,m.front,leafW,leafH,.023,hand*leafW/2,0,0,.007);
+ pull(q,m,hand*(leafW-.047),-leafH*.31,.011,Math.min(.165,leafH*.32),true);
+ for(const f of [-1,1]){b(q,m.metal,.039,.025,.014,hand*.022,leafH*.32*f,-.013);b(q,m.metal,.026,.018,.017,hand*.006,leafH*.32*f,-.022)}
+ ware(g,m,-sign*half*.19,h*.34+.018,-dep*.28,.91);cup(g,m,sign*half*.39,h*.67+.019,-dep*.24);
+ frontAxis(q,.0135);addJoint(q,'Верхний угловой шкаф','door',-hand*Math.PI*.5);
+ return
+ }
  const toe=hi?0:.085,top=h,front=dep+.012,innerH=Math.max(.16,top-toe-.04),t=.019;
  const fridge=k==='fridge', oven=k==='oven', tall=k==='tall', island=k==='island', isBase=!hi&&!fridge&&!tall;
+ const integrated=fridge&&i.installation==='integrated';
+ const cornerWet=k==='cornerBase'&&i.cornerSink===true&&w>=1.08&&d>=.52,wet=k==='sink'||cornerWet;
  const im=fridge?m.indoor:m.shell;
  // Finished cheeks and the back of a free-standing island also carry the selected finish.
- for(const sign of [-1,1])b(g,fridge?m.metal:m.front,.005,top-toe,d-.004,sign*(half+.0004),(top+toe)/2,0);
+ for(const sign of [-1,1])b(g,fridge&&!integrated?m.steel:m.front,.005,top-toe,d-.004,sign*(half+.0004),(top+toe)/2,0);
  if(island){b(g,m.front,w,top-toe,.018,0,(top+toe)/2,-dep);
  const count=Math.floor(w/.032);for(let n=0;n<count;n++)b(g,m.front,.012,top-toe-.009,.012,(n+.5)*w/count-half,(top+toe)/2,-dep-.015);}
  // Short upstand and stone backsplash follow only modules standing against a wall;
@@ -91,27 +158,61 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  const blocked=p.room.openings.some(o=>o.wall===wall&&Math.abs(o.offset-at)<(o.width+w)/2&&o.sill<h+finishH&&o.sill+o.height>h);
  if(!blocked&&edge-dep<.14){b(g,m.top,w-.001,finishH,.016,0,h+finishH/2,-dep+.014);
  b(g,m.metal,w-.002,.009,.019,0,h+finishH-.006,-dep+.017);}
+ // The blind corner already supports both worktops. Continue its wall panel
+ // over the short side only when a real, flush perpendicular run meets it.
+ if(k==='cornerBase'&&edge-dep<.10){
+ const sign=i.blind==='right'?1:-1,a=i.rotation*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+ const turn=(i.rotation+(sign===1?90:270))%360;
+ const side=turn===90?'east':turn===270?'west':turn===180?'south':'north';
+ const near=side==='east'?p.room.width-origin.x:side==='west'?origin.x:side==='south'?p.room.depth-origin.z:origin.z;
+ const mid=side==='east'||side==='west'?origin.z:origin.x;
+ const intersect=p.room.openings.some(o=>o.wall===side&&Math.abs(o.offset-mid)<(o.width+d)/2&&o.sill<h+finishH&&o.sill+o.height>h);
+ const joined=p.items.some(n=>{
+ if(!['base','cornerBase','oven','dishwasher','sink'].includes(n.kind)||n.rotation!==turn||Math.abs(n.h-h)>.003)return false;
+ const dx=n.x-origin.x,dz=n.z-origin.z;
+ return Math.abs(c*dx+s*dz-sign*(half-n.d/2))<.025&&Math.abs(-s*dx+c*dz-(dep+n.w/2))<.025
+ });
+ if(joined&&!intersect&&near-half<.055){b(g,m.top,.016,finishH,d-.019,sign*(half-.014),h+finishH/2,.009);
+ b(g,m.metal,.019,.009,d-.020,sign*(half-.017),h+finishH-.006,.009)}
+ }
+
  }
 
  // Carcass is hollow and each shelf has a real inside surface.
  for(const s of [-1,1])b(g,im,t,top-toe,d,s*(half-t/2),(top+toe)/2,0);
  b(g,im,w, t,d,0,toe+t/2,0);b(g,im,w-t*2,innerH,.016,0,(top+toe)/2,-dep+.014);
- if(k!=='sink')b(g,fridge?m.metal:im,w,t,d,0,top-t/2,0);
+ if(!wet)b(g,fridge?m.metal:im,w,t,d,0,top-t/2,0);
  if(fridge){b(g,m.metal,w-.008,top-toe,.009,0,(top+toe)/2,-dep);for(let n=0;n<6;n++)b(g,m.reveal,w*.48,.008,.004,0,toe+.016*n,-dep-.005)}
  if(!hi)b(g,m.reveal,w-.032,toe,Math.max(.05,d-.095),0,toe/2,-.029);
  if(k==='upper'){b(g,m.light,w*.93,.009,.017,0,-.008,dep-.06)}
- const panelMat=fridge?m.metal:m.front;
+ const panelMat=fridge&&!integrated?m.steel:m.front;
  const door=(x:number,y:number,ww:number,hh:number,hinge:number,label:string,window=false)=>{
- const q=group(g,x-hinge*ww/2,y,front);
+ // The pivot is outside the gasket: bins stay within the casing clearance and the
+ // handle clears an adjacent run even on a fully integrated unit.
+ const q=group(g,x-hinge*ww/2,y,front+(fridge?.016:0));
+ // Flush finger channel when a wall leaves too little room for a projecting bar.
+ const placed=p.items.find(v=>v.id===i.id)??i,a=i.rotation*Math.PI/180,hx=placed.x+q.position.x*Math.cos(a)-q.position.z*Math.sin(a),hz=placed.z+q.position.x*Math.sin(a)+q.position.z*Math.cos(a);
+ const pocket=fridge&&Math.min(hx,hz,p.room.width-hx,p.room.depth-hz)<.064;
+ // Separate the leaf, pull and door bins. A single thick box around all three
+ // reports a phantom obstruction at the hinge when a fridge is between units.
+ const zone=(cx:number,cy:number,cz:number,bw:number,bh:number,bd:number)=>new T.Box3(
+ new T.Vector3(cx-bw/2,cy-bh/2,cz-bd/2),new T.Vector3(cx+bw/2,cy+bh/2,cz+bd/2));
+ q.userData.collider=[zone(hinge*ww/2,0,0,ww-.004,hh-.004,.022),zone(hinge*(ww-.042),hi?-hh*.34:hh*.34,pocket?.013:.032,.016,Math.min(hh*.24,.17),pocket?.004:.038)];
+ if(fridge)for(const sign of [-1,1])q.userData.collider.push(zone(hinge*ww/2,sign*hh*.23,-.065,ww*.81,.06,.099));
+ if(fridge){const rim=group(q,hinge*ww*.5,0,-.016);
+ b(rim,m.reveal,ww-.046,.012,.014,0,hh*.5-.024,0);b(rim,m.reveal,ww-.046,.012,.014,0,-hh*.5+.024,0);
+ for(const sign of [-1,1])b(rim,m.reveal,.011,hh-.048,.014,sign*(ww*.5-.024),0,0);
+ }
  if(window){for(const a of [-1,1]){b(q,panelMat,ww*.115,hh,.027,hinge*ww*.5+a*ww*.441,0,0);
  b(q,panelMat,ww*.77,hh*.08,.027,hinge*ww*.5,a*hh*.455,0)}
  const glassMat=m.glazed;b(q,glassMat,ww*.8,hh*.85,.012,hinge*ww/2,0,-.005);
  }else face(q,panelMat,ww,hh,.024,hinge*ww/2,0,0,.006);
- pull(q,m,hinge*(ww-.042),hi?-hh*.34:hh*.34,.012,Math.min(hh*.24,.17),true,fridge?m.metal:m.handle);
+ if(pocket){face(q,m.reveal,.021,Math.min(hh*.29,.23),.003,hinge*(ww-.042),hh*.34,.013,.006)}
+ else pull(q,m,hinge*(ww-.042),hi?-hh*.34:hh*.34,.012,Math.min(hh*.24,.17),true,fridge&&!integrated?m.black:m.handle);
  for(const a of [-1,1]){b(q,m.metal,.033,.024,.016,hinge*.027,a*hh*.33,-.021)}
  if(fridge){for(const s of [-1,1]){b(q,m.indoor,ww*.82,.023,.095,hinge*ww/2,s*hh*.23,-.063);
  b(q,m.glass,ww*.82,.044,.009,hinge*ww/2,s*hh*.23+.025,-.111)}}
- addJoint(q,label,'door',-hinge*Math.PI*.5);
+ if(!fridge)frontAxis(q,.014);addJoint(q,label,'door',-hinge*Math.PI*.5);
  };
  const drawer=(y:number,hh:number,ww:number,x=0)=>{
  const q=group(g,x,y,front);face(q,m.front,ww,hh,.025,0,0,0,.006);
@@ -141,9 +242,9 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  pull(q,m,0,ah-.048,.014,Math.min(w*.51,.32));addJoint(q,'Посудомойка','hatch',Math.PI*.47)}
  }else if(k==='cornerBase'){
  const sign=i.blind==='right'?-1:1,blank=Math.min(w-.18,.70),dw=w-blank;
- face(g,m.front,blank-.005,top-toe-.008,.023,-sign*(w-blank)/2,(top+toe)/2,front,.004);
- b(g,m.shell,w-.045,.016,d*.86,0,toe+innerH*.5,-.016);
- door(sign*blank/2,(top+toe)/2,dw-.01,top-toe-.008,-sign,'Угловая тумба');
+ face(g,m.front,blank-faceAllowance,top-toe-faceAllowance,.023,-sign*(w-blank)/2,(top+toe)/2,front,.004);
+ if(!cornerWet)b(g,m.shell,w-.045,.016,d*.86,0,toe+innerH*.5,-.016);
+ door(sign*blank/2,(top+toe)/2,dw-faceAllowance,top-toe-faceAllowance,-sign,'Угловая тумба');
  }else if(oven){
  const ah=Math.min(.57,innerH*.77), y=toe+(innerH-ah)*.48;
  drawer(toe+(y-toe)*.47,Math.max(.025,y-toe-.012),w-.012);
@@ -163,25 +264,27 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  b(g,m.burner,.082,.026,.008,0,cpY,front+.018);
  }else if(fridge||tall||hi){
  const ys=fridge?4:hi?1:3;for(let n=1;n<=ys;n++){const yy=toe+innerH*(n/(ys+1));
- b(g,fridge?m.metal:m.shell,w-.045,.014,d*.86,0,yy,-.019);
- if(n%2&&w>.35){ware(g,m,-w*.14,yy+.008,-.01,Math.min(1,w/.48));cup(g,m,w*.19,yy+.008,.015)}
- if(fridge&&n%2===0){for(let j=0;j<3;j++){cy(g,j===1?m.green:m.ceramic,.02,.025,.095,(j-1)*w*.15,yy+.058,-.03);cy(g,m.metal,.02,.02,.014,(j-1)*w*.15,yy+.109,-.03)}}}
+ b(g,fridge?m.glazed:m.shell,w-.045,.014,d*(fridge?.67:.86),0,yy,fridge?-d*.099:-.019);if(fridge)b(g,m.indoor,w-.048,.012,.014,0,yy,d*.235);
+ if(!fridge&&n%2&&w>.35){ware(g,m,-w*.14,yy+.008,-.01,Math.min(1,w/.48));cup(g,m,w*.19,yy+.008,.015)}
+ if(fridge&&n%2===1){for(let j=0;j<3;j++){cy(g,j===1?m.green:m.ceramic,.02,.025,.095,(j-1)*w*.15,yy+.058,-.03);cy(g,m.metal,.02,.02,.014,(j-1)*w*.15,yy+.109,-.03)}}}
  if(fridge){const split=innerH*.34;door(0,toe+split/2,w-.012,split-.008,singleHinge,'Морозильник');door(0,toe+split+(innerH-split)/2,w-.012,innerH-split-.008,singleHinge,'Холодильник')}
- else if(w>.72){for(const s of [-1,1])door(s*w/4,(top+toe)/2,w*.5-.006,top-toe-.007,-s,hi?'Верхний шкаф':'Пенал',false)}
- else door(0,(top+toe)/2,w-.009,top-toe-.007,singleHinge,hi?'Верхний шкаф':'Пенал',hi&&i.id===p.items.find(v=>v.kind==='upper')?.id);
- }else if(k==='sink'){door(0,(top+toe)/2,w-.01,top-toe-.008,singleHinge,'Тумба под мойкой');
- const underside=h+.02-.145-.004,trap=toe+innerH*.53;
- cy(g,m.indoor,.031,.024,.044,0,underside-.019,0);
- tube(g,m.indoor,[[0,underside-.033,0],[0,trap+.035,0],[.012,trap,-.012],[.057,trap-.014,-.044],[.099,trap+.038,-.086],[.105,trap+.062,-.145],[.105,trap+.062,-dep+.018]],.019);
- cy(g,m.metal,.03,.03,.018,.105,trap+.062,-dep+.022).rotation.x=Math.PI/2}
+ else if(w>.72){for(const s of [-1,1])door(s*w/4,(top+toe)/2,w*.5-faceAllowance,top-toe-faceAllowance,-s,hi?'Верхний шкаф':'Пенал',false)}
+ else door(0,(top+toe)/2,w-faceAllowance,top-toe-faceAllowance,singleHinge,hi?'Верхний шкаф':'Пенал',hi&&i.id===p.items.find(v=>v.kind==='upper')?.id);
+ }else if(k==='sink'){door(0,(top+toe)/2,w-faceAllowance,top-toe-faceAllowance,singleHinge,'Тумба под мойкой')}
  else {
  const dh=(h-toe)*.27,rest=h-toe-dh;
- if(island&&w>1.1){for(const s of [-1,1]){drawer(h-dh/2,dh-.006,w/2-.008,s*w/4);door(s*w/4,toe+rest/2,w/2-.008,rest-.01,-s,'Шкаф острова')}}
- else {drawer(h-dh/2,dh-.006,w-.012);door(0,toe+rest/2,w-.012,rest-.01,singleHinge,'Нижний шкаф')}
+ if(island&&w>1.1){for(const s of [-1,1]){drawer(h-dh/2,dh-faceAllowance,w/2-faceAllowance,s*w/4);door(s*w/4,toe+rest/2,w/2-faceAllowance,rest-faceAllowance,-s,'Шкаф острова')}}
+ else {drawer(h-dh/2,dh-faceAllowance,w-faceAllowance);door(0,toe+rest/2,w-faceAllowance,rest-faceAllowance,singleHinge,'Нижний шкаф')}
  b(g,m.shell,w-.055,.017,d*.8,0,toe+rest*.46,-.01);ware(g,m,0,toe+rest*.46+.009,0);
  }
  if(isBase){const y=h+.02;
- if(k==='sink')sinkTop(g,m,w,d,y);
+ if(wet){
+ const bowl=sinkTop(g,m,w,d,y,cornerWet?(i.blind==='right'?1:-1):0,'sinkShape' in i&&i.sinkShape==='round');
+ const underside=y-.149,trap=toe+innerH*.53;
+ cy(bowl,m.indoor,.031,.024,.044,0,underside-.019,0);
+ tube(bowl,m.indoor,[[0,underside-.033,0],[0,trap+.035,0],[.012,trap,-.012],[.057,trap-.014,-.044],[.099,trap+.038,-.086],[.105,trap+.062,-.145],[.105,trap+.062,-Math.min(dep-.055,.232)]],.019);
+ }
+
  else {splash(g,m.top,w+.007,.039,d+(island?.10:.027),0,y,0);
  if(oven){splash(g,m.glass,w*.88,.009,d*.84,0,y+.024,0);
  for(const a of [-1,1])for(const s of [-1,1]){const rr=Math.min(w,d)*(a*s>0?.122:.153);

@@ -1,3 +1,4 @@
+import {blocksOpening,elevation} from './clearance.ts'
 import type {Item, Project, Opening} from '../core'
 export const round=(n:number)=>Math.round(n*1000)/1000
 export const clamp=(n:number,min:number,max:number)=>Math.max(min, Math.min(n,Math.max(min,max)))
@@ -52,7 +53,7 @@ export function intersects(a:Item,b:Item){
  }
  return true
 }
-function floor(i:Item,p:Project){return (i.kind==='upper'||i.kind==='microwave')?Math.max(.5,Math.min(1.48,p.room.height-i.h-.03)):i.kind==='hood'?Math.min(1.65,p.room.height-.3):i.kind==='lamp'?p.room.height-Math.min(i.h,p.room.height-.24):0}
+const floor=(i:Item,p:Project)=>elevation(i,p.room)
 export function issues(p:Project,onlyId=''){
  const warnings:{ids:string[];text:string}[]=[]
  for(let a=0;a<p.items.length;a++)for(let b=a+1;b<p.items.length;b++){
@@ -60,12 +61,12 @@ export function issues(p:Project,onlyId=''){
   const ly=floor(l,p),ry=floor(r,p)
   if(Math.min(ly+l.h,ry+r.h)-Math.max(ly,ry)>.02 && intersects(l,r))warnings.push({ids:[l.id,r.id],text:names[l.kind]+' и '+names[r.kind].toLocaleLowerCase('ru')+' пересекаются.'})
  }
- const {width:w,depth:d}=p.room
  for(const [index,o] of p.room.openings.entries()){
   for(const n of p.room.openings.slice(index+1))if((!onlyId||onlyId===o.id||onlyId===n.id)&&n.wall===o.wall && Math.abs(n.offset-o.offset)<(n.width+o.width)/2-.01 && Math.min(n.sill+n.height,o.sill+o.height)>Math.max(n.sill,o.sill)+.01)warnings.push({ids:[n.id,o.id],text:'Два проёма пересекаются на одной стене.'})
-  const reach=o.kind==='door'?Math.min(.75,o.width):.035,hor=horizontal(o.wall)
-  const obstacle={id:'',kind:'base',w:hor?o.width:reach,d:hor?reach:o.width,rotation:0,h:o.height,x:hor?o.offset:o.wall==='west'?reach/2:w-reach/2,z:!hor?o.offset:o.wall==='north'?reach/2:d-reach/2} as Item
-  for(const i of p.items){if(onlyId&&i.id!==onlyId)continue;const y=floor(i,p);if(Math.min(o.sill+o.height,y+i.h)-Math.max(o.sill,y)>.025 && intersects(i,obstacle))warnings.push({ids:[i.id,o.id],text:names[i.kind]+(o.kind==='door'?' перекрывает проход у двери.':' перекрывает окно.')})}
+  for(const i of p.items){
+   if(onlyId&&i.id!==onlyId&&o.id!==onlyId)continue
+   if(blocksOpening(p.room,i,o))warnings.push({ids:[i.id,o.id],text:names[i.kind]+(o.kind==='door'?' мешает открыванию двери или проходу.':' перекрывает окно.')})
+  }
  }
  return warnings
 }

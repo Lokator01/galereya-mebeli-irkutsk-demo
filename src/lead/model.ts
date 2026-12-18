@@ -32,7 +32,7 @@ export type Card=ReturnType<typeof makeCard>
 export function receipt(c:Card){
  const p=c.project_config,m=p.materials, e=c.estimate
  const row={request_id:c.request_id,created_at:c.created_at,city:c.contact.city,contact:c.contact.value,layout:layoutNames[p.layout],room:footprint(p),reference:c.brief.reference,budget:c.brief.budget_rub,estimate_min:e.low,estimate_max:e.high,estimate_version:e.version}
- const appliances=p.items.filter(i=>['sink','oven','fridge','hood','dishwasher','microwave'].includes(i.kind)).map(i=>itemNames[i.kind]).join(', ')||'не выбрана'
+ const appliances=p.items.filter(i=>['sink','oven','fridge','hood','dishwasher','microwave'].includes(i.kind)||i.cornerSink).map(i=>i.cornerSink?'Угловая мойка'+(i.sinkShape==='round'?' (круглая чаша)':''):itemNames[i.kind]).join(', ')||'не выбрана'
  return {row,notification:'Пример запроса на расчёт. '+row.layout+' кухня, '+row.room+'. Фасады: '+decorNames[m.front]+', столешница: '+decorNames[m.top]+'. Техника и мойка: '+appliances+'. Бюджет: '+(row.budget?money(row.budget):'не указан')+'. Ориентир: '+money(e.low)+' – '+money(e.high)+'. Образец: '+c.brief.reference+'. Пожелание: '+c.brief.wish+'. Контакт: '+c.contact.name+', '+row.contact+'.'}
 }
 type Saved={v:1,cards:Card[]}

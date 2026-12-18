@@ -61,3 +61,26 @@ test('loopback adapter passes card through exported workflow Code; temporary fai
  assert.throws(()=>openBridge({n8nTestURL:'https://example.invalid/webhook/prod'}))
 })
 
+
+test('new finishes and flush-front fridge also survive the compiled local workflow',()=>{
+ const p=fitProject(makeProject('corner')),f=p.items.find(i=>i.kind==='fridge')
+ const before=estimate(p).high;f.installation='integrated'
+ assert.ok(estimate(p).high>before)
+ Object.assign(p.materials,{front:'aubergine',top:'granite',floor:'limestone',wall:'sage'})
+ const brief={name:'Гость А',channel:'Почта',city:'Иркутск',wish:'Продумать хранение',comment:'Без комментария',budget:null,attached:false}
+ const c=makeCard(p,brief);assert.deepEqual(normalize(c).card.project_config,p);assert.equal(runNode(c).status,200)
+ const bad=structuredClone(c);bad.project_config.items.find(i=>i.kind==='table').installation='integrated';assert.equal(runNode(bad).status,422)
+})
+
+test('corner basin counted once; angled upper shape and basin flag agree across saved sketch and workflow',()=>{
+ const p=fitProject(makeProject('corner')),old=estimate(p)
+ p.items.find(i=>i.kind==='sink').kind='base';Object.assign(p.items.find(i=>i.kind==='cornerBase'),{cornerSink:true,sinkShape:'round'})
+ assert.equal(estimate(p).high,old.high);assert.equal(estimate(p).low,old.low)
+ const brief={name:'Гость А',channel:'Почта',city:'Иркутск',wish:'Продумать хранение',comment:'Без комментария',budget:null,attached:false}
+ const c=makeCard(p,brief)
+ assert.match(c.sketch_svg,/<polygon/)
+ assert.deepEqual(normalize(c).card.project_config,p)
+ assert.match(runNode(c).data.notification_preview,/Угловая мойка.*круглая чаша/)
+ const invalid=structuredClone(c);invalid.project_config.items.find(i=>i.kind==='table').cornerSink=true
+ assert.equal(runNode(invalid).status,422)
+})

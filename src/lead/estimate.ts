@@ -2,14 +2,14 @@ import type {Project,Item} from '../core'
 import {rates} from './rates'
 export const layoutNames:Record<Project['layout'],string>={straight:'Прямая',corner:'Угловая',u:'П-образная',island:'С островом',custom:'Своя планировка'}
 export const itemNames:Record<Item['kind'],string>={base:'Напольный модуль',upper:'Навесной шкаф',tall:'Пенал',sink:'Мойка',fridge:'Холодильник',oven:'Духовой шкаф',island:'Остров',table:'Стол',chair:'Стул',hood:'Вытяжка',lamp:'Светильник',cornerBase:'Угловой шкаф',dishwasher:'Посудомоечная машина',microwave:'Микроволновка'}
-export const decorNames:Record<string,string>={oak:'Дуб',graphite:'Графит',milk:'Молочный',olive:'Олива',stone:'Камень',walnut:'Орех',chalk:'Мел',brass:'Латунь',black:'Чёрный',steel:'Сталь',tile:'Плитка',linen:'Лён',warm:'Тёплый',neutral:'Нейтральный',cream:'Кашемир сатин',clay:'Терракота матовая',navy:'Индиго матовый',ash:'Шпон ясеня',travertine:'Светлый травертин',terrazzo:'Терраццо',basalt:'Чёрный базальт',bronze:'Тёплая бронза'}
+export const decorNames:Record<string,string>={oak:'Дуб',graphite:'Графит',milk:'Молочный',olive:'Олива',stone:'Камень',walnut:'Орех',chalk:'Мел',brass:'Латунь',black:'Чёрный',steel:'Сталь',tile:'Плитка',linen:'Лён',warm:'Тёплый',neutral:'Нейтральный',cream:'Кашемир сатин',clay:'Терракота матовая',navy:'Индиго матовый',ash:'Шпон ясеня',travertine:'Светлый травертин',terrazzo:'Терраццо',basalt:'Чёрный базальт',bronze:'Тёплая бронза',sage:'Шалфей',aubergine:'Баклажан',sandstone:'Песчаник',granite:'Гранит',limestone:'Известняк'}
 export const categoryNames=['Корпус','Фасады','Столешница','Фурнитура','Дополнения']
 const cabinetry=new Set(['base','upper','tall','sink','oven','island','cornerBase','dishwasher'])
 export const money=(n:number)=>n.toLocaleString('ru-RU')+' ₽'
 export function estimate(p:Project) {
  const m=p.materials, a=[0,0,0,0,0]
  for(const i of p.items){
-  if(cabinetry.has(i.kind)){
+  if(cabinetry.has(i.kind)||(i.kind==='fridge'&&i.installation==='integrated')){
    const doors=Math.max(1,Math.ceil(i.w/.65))
    a[0]+=(2*i.h*i.d+2*i.w*i.d+.35*i.h*i.w)*rates.carcassPerPanelM2
    a[1]+=i.w*i.h*(i.kind==='oven'?.35:1)*(rates.facadePerM2[m.front]??rates.facadePerM2.milk)
@@ -17,6 +17,7 @@ export function estimate(p:Project) {
   }
   if(['base','sink','oven','island','cornerBase','dishwasher'].includes(i.kind))a[2]+=i.w*i.d*(rates.topPerM2[m.top]??rates.topPerM2.chalk)
   a[4]+=rates.extras[i.kind]??0
+  if(i.cornerSink)a[4]+=rates.extras.sink
  }
  const round=(n:number)=>Math.round(n/rates.roundTo)*rates.roundTo
  const lines=a.map((n,index)=>({category:categoryNames[index],low:round(n*rates.spread.low),high:round(n*rates.spread.high)}))
@@ -30,7 +31,12 @@ export function sketch(p:Project){
  const isUpper=(i:Item)=>i.kind==='upper'||i.kind==='hood'||i.kind==='microwave'
  const items=[...p.items].sort((a,b)=>Number(isUpper(a))-Number(isUpper(b))).map(i=>{
  const upper=isUpper(i)
- return '<rect transform="translate('+num(i.x)+' '+num(i.z)+') rotate('+num(i.rotation)+')" x="'+num(-i.w/2)+'" y="'+num(-i.d/2)+'" width="'+num(i.w)+'" height="'+num(i.d)+'" rx=".035" fill="'+(fills[i.kind]??'#b4aa97')+'" '+(upper?'fill-opacity=".65" stroke-dasharray=".07 .04" ':'')+'stroke="#574f43" stroke-width=".023"/>'
+ if(i.kind==='upper'&&i.blind){
+  const x=i.w/2,z=i.d/2,gx=i.w*(.36/.68)-x,gz=i.d*(.36/.68)-z
+  const pts=[[-x,-z],[x,-z],[x,z],[-gx,z],[-x,gz]].map(([a,b])=>[num(i.blind==='left'?-a:a),num(b)].join(',')).join(' ')
+  return '<polygon transform="translate('+num(i.x)+' '+num(i.z)+') rotate('+num(i.rotation)+')" points="'+pts+'" fill="#d0cfc6" fill-opacity=".65" stroke-dasharray=".07 .04" stroke="#574f43" stroke-width=".023"/>'
+ }
+ return '<rect transform="translate('+num(i.x)+' '+num(i.z)+') rotate('+num(i.rotation)+')" x="'+num(-i.w/2)+'" y="'+num(-i.d/2)+'" width="'+num(i.w)+'" height="'+num(i.d)+'" rx=".035" fill="'+(i.cornerSink?fills.sink:(fills[i.kind]??'#b4aa97'))+'" '+(upper?'fill-opacity=".65" stroke-dasharray=".07 .04" ':'')+'stroke="#574f43" stroke-width=".023"/>'
  }).join('')
  const openings=p.room.openings.map(o=>{
  const hor=o.wall==='north'||o.wall==='south', edge=o.wall==='east'?w:o.wall==='south'?d:0, v1=o.offset-o.width/2,v2=o.offset+o.width/2

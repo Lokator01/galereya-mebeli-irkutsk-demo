@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {createStore,makeProject,fitProject,roomArea,roomSizeForArea,ROOM_MAX_SIDE} from '../src/core.ts'
+import {createStore,makeProject,fitProject,roomArea,roomSizeForArea,ROOM_MAX_SIDE,changeCornerSink} from '../src/core.ts'
 import {issues} from '../src/planner/geometry.ts'
 
 const eps=.003
@@ -91,4 +91,77 @@ test('area change refits an unedited design immediately, but never replaces hand
  assert.deepEqual(issues(s.get()),[])
  const a=s.get(),sink=by(a,'sink');s.edit(p=>by(p,'sink').z+=.1)
  s.edit(p=>{p.room.depth+=2});near(by(s.get(),'sink').z,sink.z+.1)
+})
+
+test('door sector tests the full travel, direction, hinge side and selected opening; window sill is not a low obstacle',()=>{
+ const p=makeProject('custom');p.room.openings=[{id:'door',kind:'door',wall:'north',offset:2,width:1,height:2.1,sill:0,swing:'in',hinge:'left'}]
+ p.items=[{id:'end',kind:'table',w:.22,d:.20,h:.75,x:1.65,z:.93,rotation:0}]
+ assert.equal(issues(p,'door').length,1,'83cm from wall: old 75cm box missed swept leaf')
+ p.room.openings[0].hinge='right';assert.equal(issues(p,'door').length,0,'outside round sweep on opposite hinge')
+ p.room.openings[0].hinge='left';p.room.openings[0].swing='out';assert.equal(issues(p,'door').length,0)
+ p.items[0].z=.42;assert.equal(issues(p).length,1,'outward swing must still leave approach room')
+ p.room.openings[0]={...p.room.openings[0],kind:'window',sill:.95,height:1.2};p.items[0].z=.1;assert.equal(issues(p).length,0)
+})
+
+test('left-wall resize reflows both corners without opening a side gap, retaining integrated fridge and one undo',()=>{
+ const s=createStore(storage());s.preset('u')
+ s.edit(p=>{by(p,'fridge').installation='integrated'})
+ const p=s.get()
+ s.edit(d=>{d.room.width+=.45;for(const i of d.items)i.x+=.45;for(const o of d.room.openings)if(['north','south'].includes(o.wall))o.offset+=.45},'wall-resize')
+ const result=s.get();assert.deepEqual(issues(result),[]);near(box(by(result,'corner-west')).l,.006)
+ near(box(by(result,'corner-end')).r,result.room.width-.006);assert.equal(by(result,'fridge').installation,'integrated')
+ s.undo();assert.deepEqual(s.get(),p)
+})
+
+test('shift dining away from a measured door rather than discard a whole table set',()=>{
+ const s=createStore();s.preset('corner');s.edit(p=>{p.room.openings=p.room.openings.filter(o=>o.kind==='door');p.room.openings[0].offset=2.25})
+ const door=s.get().room.openings[0]
+ assert.equal(s.preset('corner'),undefined)
+ const p=s.get();assert.deepEqual(p.room.openings[0],door);assert.equal(p.items.filter(i=>i.kind==='chair').length,2)
+ assert.deepEqual(issues(p),[])
+})
+
+test('reapply a saved preset only by explicit command; keeps measured dimensions, openings, finishes and one undo',()=>{
+ const m=storage(),live=createStore(m)
+ live.edit(p=>{p.room.depth=4.2;p.room.openings[0].offset=2.8;p.materials.front='sage';p.items.find(i=>i.kind==='fridge').x+=.15})
+ const before=live.get(),raw=m.getItem('gm-projection-v1'),next=createStore(m)
+ assert.deepEqual(next.get(),before);assert.equal(m.getItem('gm-projection-v1'),raw)
+ assert.equal(next.preset(before.layout,true),undefined)
+ const updated=next.get();assert.deepEqual(updated.room,before.room);assert.deepEqual(updated.materials,before.materials)
+ assert.notDeepEqual(updated.items,before.items);assert.deepEqual(issues(updated),[])
+ next.undo();assert.deepEqual(next.get(),before)
+ next.redo();assert.deepEqual(next.get(),updated)
+})
+
+test('diagonal upper corners fit both walls and round trip; tight U and a window never hide an appliance',()=>{
+ for(const [layout,n] of [['corner',1],['u',2]]){
+  const m=storage(),s=createStore(m);s.preset(layout);s.keepRoom()
+  const p=s.get(),upper=p.items.filter(i=>i.kind==='upper'&&i.blind)
+  assert.equal(upper.length,n);assert.deepEqual(issues(p),[])
+  for(const i of upper){assert.equal(i.w,.68);assert.equal(i.d,.68);near(box(i).t,.006)
+   near(i.blind==='left'?box(i).l:p.room.width-box(i).r,.006)}
+  assert.deepEqual(createStore(m).get(),p)
+ }
+ const u=createStore();u.edit(p=>{Object.assign(p.room,roomSizeForArea(p.room,8));p.room.openings=[]});u.preset('u')
+ assert.ok(by(u.get(),'hood'));assert.ok(u.get().items.some(i=>i.kind==='microwave'));assert.deepEqual(issues(u.get()),[])
+ assert.ok(u.get().items.filter(i=>i.kind==='upper'&&i.blind).length<2)
+ const l=createStore();l.edit(p=>p.room.openings.push({id:'corner-window',kind:'window',wall:'north',offset:4.26,width:.55,height:.61,sill:1.55}))
+ l.preset('corner');assert.ok(by(l.get(),'hood'));assert.ok(!by(l.get(),'upper-corner-end'));assert.deepEqual(issues(l.get()),[])
+})
+
+test('corner sink is an explicit transfer, not a duplicate; preserves cabinet pose and one-step undo',()=>{
+ const m=storage(),s=createStore(m);s.preset('u')
+ const before=s.get(),old=by(before,'corner-end')
+ s.edit(p=>assert.equal(changeCornerSink(p,'corner-end'),undefined))
+ const after=s.get();assert.equal(after.items.length,before.items.length)
+ assert.equal(by(after,'sink').kind,'base')
+ assert.deepEqual(by(after,'corner-end'),{...old,cornerSink:true})
+ assert.deepEqual(createStore(m).get(),after);s.undo();assert.deepEqual(s.get(),before);s.redo()
+ s.edit(p=>{by(p,'corner-end').sinkShape='round'})
+ assert.equal(by(createStore(m).get(),'corner-end').sinkShape,'round');s.undo();assert.equal(by(s.get(),'corner-end').sinkShape,undefined);s.redo()
+ s.edit(p=>changeCornerSink(p,'corner-west'))
+ assert.equal(s.get().items.filter(i=>i.cornerSink||i.kind==='sink').length,1)
+ assert.equal(by(s.get(),'corner-west').cornerSink,true);assert.equal(by(s.get(),'corner-west').sinkShape,'round')
+ const compact=fitProject(makeProject('corner'));by(compact,'corner-end').w=1
+ assert.match(changeCornerSink(compact,'corner-end'),/108/);assert.equal(by(compact,'sink').kind,'sink')
 })

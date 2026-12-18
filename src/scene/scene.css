@@ -26,4 +26,16 @@
 .ks-lights{position:relative}.ks-lights summary{list-style:none;border:1px solid #c7bfae;border-radius:6px;min-height:42px;padding:10px 12px;cursor:pointer;background:#faf5eb;box-sizing:border-box}.ks-lights summary:after{content:' ▾'}.ks-lights>div{position:absolute;bottom:calc(100% + 4px);left:0;min-width:160px;padding:6px;display:grid;gap:2px;box-shadow:0 4px 16px #23211530;background:#fbf9f4;border-radius:7px;z-index:3}
 .ks-lights>div button{text-align:left}.ks-lights button[aria-pressed]:before{display:inline-block;width:8px;height:8px;border:1px solid #77816f;border-radius:50%;margin-right:8px;content:''}.ks-lights button[aria-pressed=true]:before{background:#516c4e}
 @media(max-width:600px){.ks .ks-shots button{min-height:40px}.ks-lights>div{left:auto;right:0}}
-.ks button[data-quality][aria-pressed=true],.ks button[data-sound][aria-pressed=true]{background:#dce4d8;color:#28392a}
+.ks button[data-sound][aria-pressed=true]{background:#dce4d8;color:#28392a}
+.ks-times{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:100%;min-width:0}
+.ks .ks-times button{padding:5px 6px;display:grid;gap:4px;place-items:center;font-size:11px;min-height:46px}
+.ks-times button:before{content:'';display:block;width:32px;height:13px;border-radius:4px;background:linear-gradient(#9abfd7,#f1e5ca)}
+.ks-times button[data-period=evening]:before{background:linear-gradient(#7692ab,#c6bfb1)}
+.ks-times button[data-period=sunset]:before{background:linear-gradient(#967d99,#eead76)}
+.ks-times button[data-period=night]:before{background:radial-gradient(circle at 71% 31%,#decda7 1.5px,transparent 2px),linear-gradient(#1b2942,#5f6a7e)}
+.ks-times button[aria-pressed=true]{border-color:#596851;background:#f0f2e8}
+
+.ks-damping{display:grid;grid-template-columns:1fr 1fr;gap:4px;min-width:0}
+.ks-damping>span{grid-column:1/-1;font-size:11px;color:#514e43}
+.ks .ks-damping button{min-height:44px;padding:6px 8px;font-size:12px}
+.ks .ks-damping button[aria-pressed=true]{border-color:#596851;background:#dce4d8;color:#28392a}

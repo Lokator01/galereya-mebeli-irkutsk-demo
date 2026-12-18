@@ -24,7 +24,8 @@ export function rounded(parent:T.Object3D,m:T.Material,w:number,h:number,d:numbe
  r=Math.min(w/8,h/8,r);
  const s=new T.Shape();const l=-w/2,t=-h/2;
  s.moveTo(l+r,t);s.lineTo(l+w-r,t);s.quadraticCurveTo(l+w,t,l+w,t+r);s.lineTo(l+w,t+h-r);s.quadraticCurveTo(l+w,t+h,l+w-r,t+h);s.lineTo(l+r,t+h);s.quadraticCurveTo(l,t+h,l,t+h-r);s.lineTo(l,t+r);s.quadraticCurveTo(l,t,l+r,t);
- const geo=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:2});geo.translate(0,0,-d/2);
+ const bevel=Math.min(.00135,d*.08,r*.21);
+ const geo=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:1,curveSegments:2});geo.translate(0,0,-d/2);
  // Default extrude UVs are in meters, keep visible grain rather than clamped side material.
  return mesh(parent,geo,m,x,y,z)
 }

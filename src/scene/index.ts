@@ -8,6 +8,8 @@ import {group,compact,freeGeometry} from './geometry';
 import {furniture,type Joint} from './furniture';
 import {atlas,identify} from './atlas';
 import {fallback} from './fallback';
+import {playFoley} from './foley';
+import {closeRemaining} from './damping';
 import './scene.css';
 
 type Mode='orbit'|'walk'|'seat';
@@ -19,7 +21,7 @@ export function mountScene(root:HTMLElement,store:Store):void {
   root.innerHTML='<div style="min-height:290px" aria-label="Область 3D-просмотра"></div>';
   const observer=new ResizeObserver(()=>{if(root.clientWidth&&root.getClientRects().length){observer.disconnect();mountScene(root,store)}});observer.observe(root);return;
  }
- root.innerHTML='<div class="ks"><div class="ks-view"><canvas tabindex="0" aria-label="Интерактивная 3D-кухня"></canvas><i class="ks-aim" hidden></i><div class="ks-context" hidden></div><div class="ks-stick" hidden aria-label="Джойстик движения"><i></i></div><div class="ks-pop" aria-live="polite"></div></div><div class="ks-action"><button type="button" data-walk>Пройтись по кухне</button><div class="ks-shots" role="group" aria-label="Ракурс кухни"><button data-shot="interior">Интерьер</button><button data-shot="detail">Фасады вблизи</button><button data-shot="overview">Вся комната</button><button data-shot="plan">Сверху</button></div><select hidden data-view aria-label="Ракурс кухни"><option value="detail">Фасады вблизи</option><option value="interior">Интерьер</option><option value="overview">Вся комната</option><option value="plan">Вид сверху</option></select><div class="ks-motions"><button type="button" data-zoom="in" aria-label="Приблизить">+</button><button type="button" data-zoom="out" aria-label="Отдалить">−</button></div><button type="button" data-use hidden>Взаимодействовать · E</button><select data-part aria-label="Открыть элемент кухни"><option value="">Открыть элемент…</option></select><button type="button" data-sit>Сесть на стул</button><button type="button" data-cut>Срез стен</button><details class="ks-lights"><summary>Освещение</summary><div><button data-light="room">Свет комнаты</button><button data-light="hood">Свет вытяжки</button><button data-light="sun">Солнечный свет</button></div></details><button type="button" data-quality aria-pressed="false">Быстрая 3D-графика</button><button type="button" data-sound aria-pressed="false">Звук выключен</button><button type="button" data-flat>Эскиз без 3D</button></div><p class="ks-guide"></p></div>';
+ root.innerHTML='<div class="ks"><div class="ks-view"><canvas tabindex="0" aria-label="Интерактивная 3D-кухня"></canvas><i class="ks-aim" hidden></i><div class="ks-context" hidden></div><div class="ks-stick" hidden aria-label="Джойстик движения"><i></i></div><div class="ks-pop" aria-live="polite"></div></div><div class="ks-action"><button type="button" data-walk>Пройтись по кухне</button><div class="ks-shots" role="group" aria-label="Ракурс кухни"><button data-shot="interior">Интерьер</button><button data-shot="detail">Фасады вблизи</button><button data-shot="overview">Вся комната</button><button data-shot="plan">Сверху</button></div><select hidden data-view aria-label="Ракурс кухни"><option value="detail">Фасады вблизи</option><option value="interior">Интерьер</option><option value="overview">Вся комната</option><option value="plan">Вид сверху</option></select><div class="ks-motions"><button type="button" data-zoom="in" aria-label="Приблизить">+</button><button type="button" data-zoom="out" aria-label="Отдалить">−</button></div><button type="button" data-use hidden>Взаимодействовать · E</button><select data-part aria-label="Открыть элемент кухни"><option value="">Открыть элемент…</option></select><button type="button" data-sit>Сесть на стул</button><button type="button" data-cut>Срез стен</button><div class="ks-times" role="group" aria-label="Время суток"><button data-period="day">День</button><button data-period="evening">Вечер</button><button data-period="sunset">Закат</button><button data-period="night">Ночь</button></div><details class="ks-lights"><summary>Освещение</summary><div><button data-light="room">Свет комнаты</button><button data-light="hood">Свет вытяжки</button><button data-light="sun">Солнечный свет</button></div></details><div class="ks-damping" role="group" aria-label="Доводчики"><span>Закрывание фасадов</span><button type="button" data-soft-mode="on" aria-pressed="true">С доводчиком</button><button type="button" data-soft-mode="off" aria-pressed="false">Без доводчика</button></div><button type="button" data-sound aria-pressed="false">Звук выключен</button><button type="button" data-flat>Эскиз без 3D</button></div><p class="ks-guide"></p></div>';
  const find=<E extends HTMLElement>(s:string)=>root.querySelector<E>(s)!;
  const stage=find<HTMLDivElement>('.ks'),view=find<HTMLDivElement>('.ks-view'),canvas=find<HTMLCanvasElement>('canvas'),walkBtn=find<HTMLButtonElement>('[data-walk]'),use=find<HTMLButtonElement>('[data-use]'),sitBtn=find<HTMLButtonElement>('[data-sit]'),cut=find<HTMLButtonElement>('[data-cut]'),context=find<HTMLElement>('.ks-context');
  const shot=find<HTMLSelectElement>('[data-view]'),part=find<HTMLSelectElement>('[data-part]'),stick=find<HTMLElement>('.ks-stick'),aim=find<HTMLElement>('.ks-aim'),guide=find<HTMLElement>('.ks-guide'),pop=find<HTMLElement>('.ks-pop');
@@ -29,12 +31,18 @@ export function mountScene(root:HTMLElement,store:Store):void {
  scene.background=new T.Color('#ded9cc');scene.environment=environment;scene.environmentIntensity=.58;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;renderer.outputColorSpace=T.SRGBColorSpace;
  const isMobile=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const maxRatio=Math.min(devicePixelRatio||1,isMobile?1.25:1.5);let quick=false,ratio=maxRatio;renderer.setPixelRatio(ratio);
+ const maxRatio=Math.min(devicePixelRatio||1,isMobile?1.25:1.5);let ratio=maxRatio;renderer.setPixelRatio(ratio);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  const ambient=new T.HemisphereLight('#f0f3ff','#a99577',1.1),sun=new T.DirectionalLight('#fff0d6',1.95),fill=new T.DirectionalLight('#dcecf4',.6);
  sun.castShadow=true;sun.shadow.mapSize.set(isMobile?512:1024,isMobile?512:1024);sun.shadow.normalBias=.004;sun.shadow.bias=-.00018;sun.shadow.radius=3;sun.shadow.camera.near=.1;sun.shadow.camera.far=50;
  const roomLamp=new T.PointLight('#ffe3b5',16,13,2),hoodLamp=new T.SpotLight('#fff0ce',5,4,.79,.64,2);
  scene.add(ambient,sun,sun.target,fill,roomLamp,hoodLamp,hoodLamp.target);fill.position.set(-2,3,5);
+ const times={
+ day:{sun:2.4,sky:'#ffffff',ambient:.79,light:'#fff0da',room:9,elevation:2.75,skyLight:'#eef3ff',back:'#dbe1de'},
+ evening:{sun:.76,sky:'#c2c9d4',ambient:.48,light:'#ffdcab',room:18,elevation:1.05,skyLight:'#c9d8ed',back:'#98a6b7'},
+ sunset:{sun:2.16,sky:'#f4b191',ambient:.44,light:'#ffaf73',room:12,elevation:.51,skyLight:'#f7cdc2',back:'#d2a588'},
+ night:{sun:.13,sky:'#394b71',ambient:.16,light:'#99b5fa',room:24,elevation:1.70,skyLight:'#9ab7e8',back:'#26354e'}
+ };let period:keyof typeof times='day';
  const lighting={room:true,hood:true,sun:true};let cutaway=true,chairId='',activeShot='interior';
  const itemNodes=new Map<string,T.Group>(),itemStamps=new Map<string,string>();
  let bake:ReturnType<typeof atlas>|undefined;
@@ -42,6 +50,7 @@ export function mountScene(root:HTMLElement,store:Store):void {
  const controls=new OrbitControls(camera,canvas);controls.enableDamping=!reduce;controls.dampingFactor=.15;controls.maxPolarAngle=Math.PI*.482;controls.minDistance=.3;controls.enablePan=true;controls.rotateSpeed=.48;controls.zoomSpeed=.8;
  let p=store.get(),model=new T.Group(),walls={} as Record<Opening['wall'],T.Group>,joints:Joint[]=[],mode:Mode='orbit',stopped=false,visible=true,frame=0,last=0,dirty=0;
  let yaw=0,pitch=0,joystickX=0,joystickY=0,noteTimer=0,walkTransition:{from:T.Vector3,to:T.Vector3,q0:T.Quaternion,q1:T.Quaternion,t:number}|null=null;
+ let stood:{pos:T.Vector3,yaw:number,pitch:number}|null=null;
  let saved:{pos:T.Vector3,target:T.Vector3}|null=null,oldDim='',keys=new Set<string>(),stickId:number|null=null,held:{id:number,x:number,y:number,ox:number,oy:number,moved:boolean}|null=null;
  let resize:ResizeObserver|null=null,visibility:IntersectionObserver|null=null,ms=0,samples=0,avg=0,lowFrames=0;
  let lid:T.Object3D|null=null;let unsubscribe=()=>{};const abort=new AbortController(),sig={signal:abort.signal};
@@ -58,13 +67,12 @@ export function mountScene(root:HTMLElement,store:Store):void {
  }
  // Quiet cabinet-contact cues. Audio is never requested before the user opts in.
  let audio:AudioContext|undefined,sound=false;
- function contact(heavy=false){
- if(!audio||audio.state!=='running'||!sound)return;
- const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='triangle';
- osc.frequency.setValueAtTime(heavy?190:665,t);osc.frequency.exponentialRampToValueAtTime(heavy?68:285,t+.055);
- gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(heavy?.047:.026,t+.004);
- gain.gain.exponentialRampToValueAtTime(.0001,t+(heavy?.095:.052));osc.connect(gain);gain.connect(audio.destination);
- osc.onended=()=>{osc.disconnect();gain.disconnect()};osc.start(t);osc.stop(t+.104)
+ let soft=true;try{soft=localStorage.getItem('gm-3d-soft-close')!=='off'}catch{}
+ const softButtons=[...root.querySelectorAll<HTMLButtonElement>('[data-soft-mode]')];
+ function syncSoft(){for(const b of softButtons)b.setAttribute('aria-pressed',String((b.dataset.softMode==='on')===soft));root.dataset.softClose=String(soft)}syncSoft();
+ for(const b of softButtons)b.addEventListener('click',()=>{soft=b.dataset.softMode==='on';syncSoft();try{localStorage.setItem('gm-3d-soft-close',soft?'on':'off')}catch{}},sig);
+ function contact(type:Parameters<typeof playFoley>[1]='switch',soften=false){
+ if(audio&&audio.state==='running'&&sound)playFoley(audio,type,soften)
  }
  const soundButton=find<HTMLButtonElement>('[data-sound]');
  soundButton.addEventListener('click',async()=>{if(sound){sound=false;if(audio)void audio.suspend().catch(()=>{})}
@@ -85,15 +93,35 @@ export function mountScene(root:HTMLElement,store:Store):void {
  else{controls.target.set(w*.5,0,d*.5);camera.position.set(w/2,Math.max(d/(2*Math.tan(Math.PI*24/180)),w/(2*Math.tan(Math.PI*24/180)*aspect))*1.13,d*.5+.002)}
  controls.maxDistance=Math.max(w,d)*4;camera.updateProjectionMatrix();controls.update();wake(3);
  }
- function panelFree(x:number,z:number,which?:Joint){
- const js=which?[which]:joints;
- return !js.some(j=>{const b:T.Box3|undefined=j.pivot.userData.worldBox;
- if(!b||j.amount<.015||b.min.y>=1.72||b.max.y<.07)return false;
- const dx=Math.max(b.min.x-x,0,x-b.max.x),dz=Math.max(b.min.z-z,0,z-b.max.z);
- return dx*dx+dz*dz<.17*.17;
- });
+ function shapes(j:Joint):OBB[]{
+ const node=j.pivot;node.updateWorldMatrix(true,false);
+ let parts:T.Box3[]|undefined=node.userData.collider;
+ if(!parts){const local=new T.Box3(),mat=new T.Matrix4(),inv=node.matrixWorld.clone().invert();node.updateWorldMatrix(true,true);
+ node.traverse(mesh=>{if(!(mesh instanceof T.Mesh))return;if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+ const bounds=mesh.geometry.boundingBox as T.Box3|null;if(bounds)local.union(bounds.clone().applyMatrix4(mat.multiplyMatrices(inv,mesh.matrixWorld)))});
+ parts=node.userData.collider=local.isEmpty()?[]:[local]}
+ const out:OBB[]=node.userData.obb??(node.userData.obb=parts.map(()=>new OBB()));
+ for(let k=0;k<parts.length;k++){const box=out[k],local=parts[k];box.fromBox3(local).applyMatrix4(node.matrixWorld);local.getCenter(box.center).applyMatrix4(node.matrixWorld);box.halfSize.multiplyScalar(.995)}
+ return out;
  }
- function avoid(){if(mode!=='walk')return;const s=spawn(p,walkTransition?walkTransition.to:camera.position,(x,z)=>panelFree(x,z));
+ function panelFree(x:number,z:number,which?:Joint){
+ // A person occupies a vertical column, not the axis-aligned shadow of an open door.
+ const at=new T.Vector3(x,0,z),near=new T.Vector3();
+ for(const j of which?[which]:joints){if(!which&&j.amount<.002)continue;
+ for(const box of shapes(j)){at.y=T.MathUtils.clamp(box.center.y,.09,1.66);box.clampPoint(at,near);if(at.distanceToSquared(near)<.175*.175)return false}}
+ return true
+ }
+ function fitsEntrance(x:number,z:number){
+ if(fits(p,x,z))return true;
+ const r=.185,w=p.room.width,d=p.room.depth;
+ for(const o of p.room.openings){if(o.kind!=='door'||o.sill>.05||o.height<1.72)continue;
+ const h=o.wall==='south'||o.wall==='north',offset=(h?x:z)-o.offset;
+ const depth=o.wall==='south'?z-d:o.wall==='north'?-z:o.wall==='east'?x-w:-x;
+ if(depth<=-r||depth>1.60||Math.abs(offset)>(o.width/2+(depth>.25?.24:0))-r)continue;
+ if(depth>.19||joints.some(j=>j.id==='opening:'+o.id&&j.amount>.16))return true;
+ }return false;
+ }
+ function avoid(){if(mode!=='walk')return;const goal=walkTransition?walkTransition.to:camera.position;if(fitsEntrance(goal.x,goal.z)&&panelFree(goal.x,goal.z))return;const s=spawn(p,goal,(x,z)=>panelFree(x,z));
  if(!s){exitWalk();note('Нет свободного места для прогулки. Освободите проход в плане.');return}
  if(walkTransition)walkTransition.to.set(s[0],Math.min(1.60,p.room.height-.25),s[1]);else camera.position.set(s[0],Math.min(1.60,p.room.height-.25),s[1]);}
  function baseY(i:Item){return i.kind==='lamp'?p.room.height-Math.min(i.h,p.room.height-.24):['upper','microwave'].includes(i.kind)?Math.max(.5,Math.min(1.48,p.room.height-i.h-.03)):i.kind==='hood'?Math.min(1.65,p.room.height-.3):0}
@@ -103,24 +131,22 @@ export function mountScene(root:HTMLElement,store:Store):void {
  const wx=side==='west'?0:side==='east'?w:at,wz=side==='north'?0:side==='south'?d:at;
  const wy=win?win.sill+win.height*.61:h*.67;
  const nx=side==='east'?1:side==='west'?-1:0,nz=side==='south'?1:side==='north'?-1:0;
- sun.position.set(wx+nx*4+nz*.94,wy+2.25,wz+nz*4+nx*.94);
- sun.target.position.set(wx-nx*2-nz*.47,wy-1.125,wz-nz*2-nx*.47);
- sun.intensity=lighting.sun?2.45:0;sun.color.set('#fff0d6');scene.background=new T.Color(lighting.sun?'#e1e4dc':'#8c9698');scene.environmentIntensity=(lighting.sun?.32:.08)+(lighting.room?.18:0);
+ const preset=times[period];sun.position.set(wx+nx*4+nz*.94,wy+preset.elevation,wz+nz*4+nx*.94);
+ sun.target.position.set(wx-nx*2-nz*.47,wy-preset.elevation*.5,wz-nz*2-nx*.47);
+ sun.intensity=lighting.sun?preset.sun:0;sun.color.set(preset.light);scene.background=new T.Color(lighting.sun?preset.back:'#49515d');scene.environmentIntensity=(lighting.sun?preset.ambient*.48:.06)+(lighting.room?.16:0);
  const span=Math.max(w,d)*.78+.65;Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});sun.shadow.camera.updateProjectionMatrix();
- ambient.intensity=.20+(lighting.sun?.61:0)+(lighting.room?.27:0);fill.intensity=lighting.sun?.35:.08;ambient.groundColor.set(warm?'#b49a7e':'#b0aaa1');
- roomLamp.position.set(pendant?.x??w*.52,pendant?h-pendant.h-.04:h-.14,pendant?.z??d*.57);
- roomLamp.color.set(warm?'#ffdab1':'#fff6eb');roomLamp.intensity=lighting.room?14:0;
+ ambient.intensity=.10+(lighting.sun?preset.ambient:0)+(lighting.room?.26:0);ambient.color.set(preset.skyLight);fill.intensity=lighting.sun?preset.ambient*.45:.06;ambient.groundColor.set(warm?'#b49a7e':'#b0aaa1');
+ roomLamp.position.set(pendant?.x??w*.52,pendant?h-pendant.h-.04:h-.53,pendant?.z??d*.57);
+ roomLamp.color.set(warm?'#ffdab1':'#fff6eb');roomLamp.intensity=lighting.room?preset.room:0;
  hoodLamp.visible=!!hoff&&lighting.hood;if(hoff){hoodLamp.position.set(hoff.x,baseY(hoff)-.025,hoff.z);hoodLamp.target.position.set(hoff.x,.35,hoff.z)}
  for(const [m,on] of [[sw.m.light,lighting.room],[sw.m.hoodLight,lighting.hood]] as const){m.emissive.set(warm?'#ffe4b9':'#f5f8ff');m.emissiveIntensity=on?2:0;m.color.set(on?'#fff5dc':'#86827a')}
- sw.m.ceiling.emissiveIntensity=lighting.room?.16:.015;sw.m.sky.color.set(lighting.sun?'#ffffff':'#667785');
+ sw.m.ceiling.emissiveIntensity=lighting.room?.16:.015;sw.m.sky.color.set(lighting.sun?preset.sky:'#414f65');
+ root.dataset.period=period;root.querySelectorAll<HTMLButtonElement>('[data-period]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===period)));
  root.dataset.roomLight=lighting.room?'on':'off';root.dataset.hoodLight=lighting.hood&&hoff?'on':'off';root.dataset.sunLight=lighting.sun?'on':'off';
  root.querySelectorAll<HTMLButtonElement>('[data-light]').forEach(b=>{const k=b.dataset.light as keyof typeof lighting;b.setAttribute('aria-pressed',String(lighting[k]));b.disabled=k==='hood'&&!hoff});
  }
- function quality(on:boolean){quick=on;renderer.shadowMap.enabled=!quick;renderer.shadowMap.needsUpdate=true;
- ratio=quick?Math.min(maxRatio,.68):maxRatio;lowFrames=0;renderer.setPixelRatio(ratio);size();find('[data-quality]').setAttribute('aria-pressed',String(quick));
- root.dataset.quality=quick?'fast':'normal';wake(4)}
- find('[data-quality]').addEventListener('click',()=>{quality(!quick);note(quick?'Быстрая графика: ниже разрешение, без теней':'Полная графика: мягкие тени включены')},sig);
  function toggleLight(key:keyof typeof lighting){contact();lighting[key]=!lighting[key];lights();renderer.shadowMap.needsUpdate=true;note(({sun:'Солнечный свет',hood:'Свет вытяжки',room:'Свет комнаты'})[key]+(lighting[key]?' · включён':' · выключен'));wake(2)}
+ root.querySelectorAll<HTMLButtonElement>('[data-period]').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period as keyof typeof times;lighting.sun=true;lighting.room=true;lights();renderer.shadowMap.needsUpdate=true;wake(3)},sig));
  function menu(){
  part.replaceChildren(new Option('Открыть элемент…',''));const counts:Record<string,number>={};for(const j of joints){const n=(counts[j.name]??0)+1;counts[j.name]=n;part.add(new Option(j.name+(n>1?' '+n:''),j.id))}
  part.hidden=!joints.length;sitBtn.disabled=!p.items.some(i=>i.kind==='chair');
@@ -132,11 +158,12 @@ export function mountScene(root:HTMLElement,store:Store):void {
  }
  function update(project:Project){
  p=project;const matKey=JSON.stringify(p.materials);if(originalLight!==matKey){sw.set(p);originalLight=matKey}
- const rs=JSON.stringify([p.room,p.materials.floor]),roomChange=rs!==roomStamp;let structureChanged=roomChange;
+ const rs=JSON.stringify([p.room,p.materials.floor,p.items.some(i=>i.kind==='lamp')]),roomChange=rs!==roomStamp;let structureChanged=roomChange;
  if(roomChange){roomStamp=rs;rebuildRoom(p)}
  const wanted=new Set(p.items.map(i=>i.id));for(const [id,n] of itemNodes)if(!wanted.has(id)){joints=joints.filter(j=>!j.id.startsWith(id+':'));model.remove(n);freeGeometry(n);itemNodes.delete(id);itemStamps.delete(id);structureChanged=true}
  for(const i of p.items){
- const stamp=JSON.stringify([i,p.room.height,p.room.width,p.room.depth,p.room.openings,p.items.find(x=>x.kind==='upper')?.id,p.items.find(x=>x.kind==='base')?.id]);
+ const neighbors=i.kind==='cornerBase'?p.items.filter(n=>n.id!==i.id&&['base','cornerBase','oven','dishwasher','sink'].includes(n.kind)&&Math.abs(n.x-i.x)<(i.w+i.d+n.w+n.d)/2&&Math.abs(n.z-i.z)<(i.w+i.d+n.w+n.d)/2):undefined;
+ const stamp=JSON.stringify([i,p.room.height,p.room.width,p.room.depth,p.room.openings,p.items.find(x=>x.kind==='upper')?.id,p.items.find(x=>x.kind==='base')?.id,neighbors]);
  let n=itemNodes.get(i.id);
  if(!n||itemStamps.get(i.id)!==stamp){
  const prev=new Map(joints.filter(j=>j.id.startsWith(i.id+':')).map(j=>[j.id,[j.amount,j.target]]));joints=joints.filter(j=>!j.id.startsWith(i.id+':'));
@@ -150,7 +177,7 @@ export function mountScene(root:HTMLElement,store:Store):void {
  }
  if(structureChanged){bake?.dispose();bake=atlas(model,itemNodes);menu();renderer.shadowMap.needsUpdate=true;avoid()}
  lights();const dim=p.room.width+','+p.room.depth;if(mode==='orbit'&&dim!==oldDim)positionShot(activeShot);oldDim=dim;
- if(mode==='seat'){if(!p.items.some(i=>i.id===chairId))exitWalk();else positionSeat(chairId,false)}
+ if(mode==='seat'){if(!p.items.some(i=>i.id===chairId))seat();else positionSeat(chairId,false)}
  root.dataset.front=p.materials.front;root.dataset.layout=p.layout;delete root.dataset.previewId;delete root.dataset.previewXyz;wake(4);
  }
  function updateWalls(){
@@ -172,10 +199,13 @@ export function mountScene(root:HTMLElement,store:Store):void {
  const a=i.rotation*Math.PI/180;camera.position.set(i.x,Math.min(p.room.height-.12,i.h*.52+.73),i.z);if(turn){yaw=Math.PI-a;pitch=-.095}
  camera.rotation.set(pitch,yaw,0,'YXZ');root.dataset.seatId=id;return true}
  function seat(id?:string){
- if(mode==='seat'&&!id){exitWalk();return}
+ if(mode==='seat'&&!id){
+ if(stood){walkTransition=null;stopKeys();mode='walk';camera.position.copy(stood.pos);yaw=stood.yaw;pitch=stood.pitch;camera.rotation.set(pitch,yaw,0,'YXZ');stood=null;delete root.dataset.seatId;avoid();walkUI();canvas.focus({preventScroll:true});note('Вы встали. Можно продолжить прогулку.');wake(4)}
+ else{exitWalk();note('Вы вернулись к обзору кухни.')}return}
  const chair=id??p.items.filter(i=>i.kind==='chair').sort((a,b)=>Math.hypot(a.x-camera.position.x,a.z-camera.position.z)-Math.hypot(b.x-camera.position.x,b.z-camera.position.z))[0]?.id;
  if(!chair){note('Добавьте стул на плане.');return}
- if(mode==='orbit')saved={pos:camera.position.clone(),target:controls.target.clone()};
+ if(mode==='walk')stood={pos:(walkTransition?.to??camera.position).clone(),yaw,pitch};
+ if(mode==='orbit'){stood=null;saved={pos:camera.position.clone(),target:controls.target.clone()}}
  chairId=chair;walkTransition=null;stopKeys();mode='seat';controls.enabled=false;positionSeat(chair);walkUI();canvas.focus({preventScroll:true});note('Вид со стула · потяните экран, чтобы осмотреться');wake(3);
  }
  function enterWalk(){
@@ -185,9 +215,9 @@ export function mountScene(root:HTMLElement,store:Store):void {
  euler.setFromQuaternion(q1,'YXZ');yaw=euler.y;pitch=euler.x;walkTransition={from:camera.position.clone(),to,q0:camera.quaternion.clone(),q1,t:reduce?1:0};
  canvas.focus({preventScroll:true});wake(3);
  }
- function exitWalk(){if(mode==='orbit')return;delete root.dataset.seatId;mode='orbit';walkTransition=null;stopKeys();controls.enabled=true;if(saved){controls.target.copy(saved.target);camera.position.copy(saved.pos);controls.update()}walkUI();wake(4)}
+ function exitWalk(){if(mode==='orbit')return;stood=null;delete root.dataset.seatId;mode='orbit';walkTransition=null;stopKeys();controls.enabled=true;if(saved){controls.target.copy(saved.target);camera.position.copy(saved.pos);controls.update()}walkUI();wake(4)}
  function toggle(j:Joint){
- j.target=j.target>0?0:1;contact(!j.target);part.value='';root.dataset.lastInteraction=j.id;root.dataset.open=String(!!j.target);root.dataset.interactionState=j.target?'open':'closed';
+ delete root.dataset.obstacle;const blocked=j.pivot.userData.blockedDirection;delete j.pivot.userData.blockedDirection;j.target=blocked==='close'?1:j.target>0?0:1;if(j.target)contact(j.move==='drawer'?'runner':['Морозильник','Холодильник'].includes(j.name)?'seal':'hinge');j.pivot.userData.moving=true;part.value='';root.dataset.lastInteraction=j.id;root.dataset.open=String(!!j.target);root.dataset.interactionState=j.target?'open':'closed';
  note(j.name+(j.target?' · открывается':' · закрывается'));wake(4)
  }
  type Focus= {name:string,run:()=>void};
@@ -203,22 +233,30 @@ export function mountScene(root:HTMLElement,store:Store):void {
  function hit(x:number,y:number,limit=false){const target=targetAt(x,y,limit);if(target){target.run();return}if(limit)note('Подойдите ближе и наведите точку на дверцу, стул или выключатель.')}
  let lastShadow=0,lastHover=0,lastFocus=0;function focusHint(t:number){if(mode==='orbit'||t-lastFocus<140)return;lastFocus=t;const v=targetAt(0,0,true);context.hidden=!v;context.textContent=v?'E · '+v.name:'';use.textContent=v?v.name+' · E':'Взаимодействовать · E';use.setAttribute('aria-label',use.textContent)}
  // Test the swept panel against solid neighbouring modules in 3D, not their labels on the plan.
- const movingBox=new OBB(),blockBox=new OBB(),blockCenter=new T.Vector3(),blockHalf=new T.Vector3();
- function obstructed(j:Joint){const node=j.pivot;node.updateWorldMatrix(true,false);
- let local:T.Box3=node.userData.localBox;if(!local){local=new T.Box3();for(const mesh of node.children){if(!(mesh instanceof T.Mesh))continue;if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();const b=mesh.geometry.boundingBox?.clone();if(b){mesh.updateMatrix();local.union(b.applyMatrix4(mesh.matrix))}}if(local.isEmpty())return false;node.userData.localBox=local}
- movingBox.fromBox3(local).applyMatrix4(node.matrixWorld);local.getCenter(movingBox.center).applyMatrix4(node.matrixWorld);movingBox.halfSize.multiplyScalar(.985);
- const owner=j.id.includes(':')?j.id.split(':')[0]:j.id;
+ const blockBox=new OBB(),blockCenter=new T.Vector3(),blockHalf=new T.Vector3();
+ function obstructed(j:Joint,opening:boolean){
+ const owner=j.id.split(':')[0],boxes=shapes(j);
+ for(const box of boxes){
+ if(opening){
+ // Check the finished kitchen walls as well as neighboring cabinets. Room doors
+ // themselves are allowed to pass their threshold into the external entrance.
+ if(owner!=='opening'){const e=box.rotation.elements,h=box.halfSize;
+ const rx=Math.abs(e[0])*h.x+Math.abs(e[3])*h.y+Math.abs(e[6])*h.z,rz=Math.abs(e[2])*h.x+Math.abs(e[5])*h.y+Math.abs(e[8])*h.z;
+ if(box.center.x-rx<-.009||box.center.z-rz<-.009||box.center.x+rx>p.room.width+.009||box.center.z+rz>p.room.depth+.009){root.dataset.obstacle='wall';return true;}}
  for(const i of p.items){if(i.id===owner)continue;const y=baseY(i);
- blockCenter.set(i.x,y+i.h/2,i.z);blockHalf.set((i.rotation%180?i.d:i.w)/2-.008,i.h/2-.008,(i.rotation%180?i.w:i.d)/2-.008);
- blockBox.center.copy(blockCenter);blockBox.halfSize.copy(blockHalf);if(movingBox.intersectsOBB(blockBox))return true}
- return false
+ blockCenter.set(i.x,y+i.h/2,i.z);blockHalf.set((i.rotation%180?i.d:i.w)/2-.006,i.h/2-.006,(i.rotation%180?i.w:i.d)/2-.006);
+ blockBox.center.copy(blockCenter);blockBox.halfSize.copy(blockHalf);if(box.intersectsOBB(blockBox)){root.dataset.obstacle=i.id;return true}}
+ }
+ for(const peer of joints){if(peer===j||peer.amount<.002)continue;
+ for(const b of shapes(peer))if(box.intersectsOBB(b)){root.dataset.obstacle=peer.id;return true;}}
+ }return false
  }
  function applyMove(dt:number){
  const ax=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joystickX;
  const az=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-joystickY;
  const mag=Math.max(1,Math.hypot(ax,az));const dx=(Math.cos(yaw)*ax-Math.sin(yaw)*az)/mag*1.48*dt,dz=(-Math.sin(yaw)*ax-Math.cos(yaw)*az)/mag*1.48*dt;
- if(fits(p,camera.position.x+dx,camera.position.z)&&panelFree(camera.position.x+dx,camera.position.z))camera.position.x+=dx;
- if(fits(p,camera.position.x,camera.position.z+dz)&&panelFree(camera.position.x,camera.position.z+dz))camera.position.z+=dz;
+ if(fitsEntrance(camera.position.x+dx,camera.position.z)&&panelFree(camera.position.x+dx,camera.position.z))camera.position.x+=dx;
+ if(fitsEntrance(camera.position.x,camera.position.z+dz)&&panelFree(camera.position.x,camera.position.z+dz))camera.position.z+=dz;
  }
  function tick(t:number){if(stopped||!visible||document.hidden){frame=0;return}frame=-1;
  const elapsed=last?t-last:16,dt=Math.min(.045,Math.max(.001,elapsed/1000));last=t;
@@ -227,27 +265,37 @@ export function mountScene(root:HTMLElement,store:Store):void {
  else if(walkTransition){const tr=walkTransition;tr.t=Math.min(1,tr.t+Math.min(elapsed/1000,.4)*2.9);const a=tr.t*tr.t*(3-2*tr.t);camera.position.lerpVectors(tr.from,tr.to,a);camera.quaternion.slerpQuaternions(tr.q0,tr.q1,a);moving=true;if(tr.t>=1)walkTransition=null}
  else if(mode==='walk'){const moveDt=Math.min(elapsed/1000,.22),steps=Math.ceil(moveDt/.035);for(let n=0;n<steps;n++)applyMove(moveDt/steps);camera.rotation.set(pitch,yaw,0,'YXZ');moving=!!(keys.size||joystickX||joystickY)}else camera.rotation.set(pitch,yaw,0,'YXZ');
  for(const j of joints){const d=j.target-j.amount,previous=j.amount,first=!j.pivot.userData.bind;if(!first&&d===0)continue;
- if(Math.abs(d)>.001){j.amount+=d*(reduce?1:1-Math.exp(-11*Math.min(elapsed/1000,.4)));moving=true}else {if(j.amount!==j.target)renderer.shadowMap.needsUpdate=true;j.amount=j.target;}
+ if(d!==0){const dt=Math.min(elapsed/1000,.24);
+ if(reduce)j.amount=j.target;
+ else if(d<0)j.amount=j.target+closeRemaining(-d,dt,soft);
+ else{const speed=Math.min(2.85,.42+4.2*Math.sqrt(d));j.amount=Math.min(j.target,j.amount+speed*dt)}
+ moving=moving||j.amount!==j.target;
+ }
  // A batched pivot may include the parent module orientation. Apply movement along its local axes from bind pose.
  const node=j.pivot;const bind=node.userData.bind??(node.userData.bind={q:node.quaternion.clone(),p:node.position.clone()});
  function pose(){node.position.copy(bind.p);node.quaternion.copy(bind.q);
  if(j.move==='door')node.rotateY(j.open*j.amount);else if(j.move==='hatch')node.rotateX(j.open*j.amount);else node.translateZ(j.open*j.amount);
- if(j.amount>.001){const bounds:T.Box3=node.userData.worldBox??(node.userData.worldBox=new T.Box3());bounds.setFromObject(node)}}
- pose();
- if(d!==0&&(j.amount===j.target||t-lastShadow>(isMobile?180:95))){renderer.shadowMap.needsUpdate=true;lastShadow=t}
- if(d>0&&j.amount>.01){
- const to=j.amount,steps=Math.max(1,Math.ceil(Math.abs(to-previous)/.10));let free=previous;
+}
+ if(d!==0&&(j.amount>.001||previous>.001)){
+ const to=j.amount,steps=Math.max(1,Math.ceil(Math.abs(to-previous)/.045));let free=previous;
  for(let i=1;i<=steps;i++){j.amount=previous+(to-previous)*i/steps;pose();const person=mode!=='orbit'&&!walkTransition&&!panelFree(camera.position.x,camera.position.z,j);
- if(person||obstructed(j)){j.target=free;j.amount=free;pose();root.dataset.interactionState='blocked';root.dataset.open=String(free>.001);note(person?'Недостаточно места. Отойдите от фасада.':j.name+' · открыванию мешает соседний предмет.');renderer.shadowMap.needsUpdate=true;break}free=j.amount}
- }
+ if(person||obstructed(j,d>0)){j.pivot.userData.blockedDirection=d>0?'open':'close';j.target=free;j.amount=free;pose();root.dataset.interactionState='blocked';root.dataset.open=String(free>.001);note(person?'Недостаточно места. Отойдите от фасада.':j.name+' · движению мешает препятствие.');renderer.shadowMap.needsUpdate=true;break}free=j.amount}
+ }else pose();
+ if(d!==0&&(j.amount===j.target||t-lastShadow>(isMobile?180:95))){renderer.shadowMap.needsUpdate=true;lastShadow=t}
+ if(j.pivot.userData.moving&&j.amount===j.target){if(d<0&&j.target===0&&!j.pivot.userData.blockedDirection)contact('latch',soft);j.pivot.userData.moving=false}
+ if(root.dataset.lastInteraction===j.id)root.dataset.travel=j.amount.toFixed(3);
  if(d!==0||(first&&j.amount>0))bake?.joint(j.id);
  }
+ // Drop resolution only during motion; a finished view always resolves to native
+ // capped DPR. Do not leave a phone staring at the low-detail interaction buffer.
+ const wantedRatio=!moving&&dirty<=1?maxRatio:ratio;
+ if(renderer.getPixelRatio()!==wantedRatio)renderer.setPixelRatio(wantedRatio);
  updateWalls();renderer.render(scene,camera);focusHint(t);root.dataset.drawCalls=String(renderer.info.render.calls);
- if(mode==='walk'){const cp=camera.position;root.dataset.walkPosition=[cp.x.toFixed(2),cp.y.toFixed(2),cp.z.toFixed(2)].join(',')}
+ if(mode==='walk'){const cp=camera.position;root.dataset.walkDirection=[yaw.toFixed(3),pitch.toFixed(3)].join(',');root.dataset.walkPosition=[cp.x.toFixed(2),cp.y.toFixed(2),cp.z.toFixed(2)].join(',')}
  if(elapsed>0&&last){avg+=elapsed;samples++;ms+=elapsed;if(ms>=600){root.dataset.activeFps=(1000*samples/avg).toFixed(1);
  const mean=avg/samples;
- if(mean>50&&samples>1&&ratio>.49){lowFrames++;
- const n=Math.max(.48,Math.min(ratio-.1,ratio*Math.sqrt(40/mean)));if(lowFrames>=1&&n<ratio-.05){ratio=n;renderer.setPixelRatio(ratio);size();lowFrames=0}}
+ if(moving&&mean>50&&samples>1&&ratio>(isMobile?.65:.72)){lowFrames++;
+ const n=Math.max(isMobile?.65:.72,Math.min(ratio-.1,ratio*Math.sqrt(40/mean)));if(lowFrames>=1&&n<ratio-.05){ratio=n;lowFrames=0}}
  else if(mean<45)lowFrames=0;samples=ms=avg=0}}
  dirty--;if(dirty>0||moving){frame=requestAnimationFrame(tick)}else{last=0;frame=0}
  }
@@ -302,6 +350,8 @@ export function mountScene(root:HTMLElement,store:Store):void {
  function teardown(){stopped=true;if(audio)void audio.close().catch(()=>{});if(previewFrame)cancelAnimationFrame(previewFrame);window.clearTimeout(noteTimer);if(frame)cancelAnimationFrame(frame);abort.abort();unsubscribe();visibility?.disconnect();resize?.disconnect();controls.dispose();bake?.dispose();freeGeometry(model);sw.dispose();environment.dispose();sun.shadow.dispose();renderer.dispose()}
  find('[data-flat]').addEventListener('click',()=>{teardown();renderer.forceContextLoss();fallback(root,store,'Включён эскиз без 3D.',()=>mountScene(root,store))},sig);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();teardown();fallback(root,store,'3D-просмотр прерван устройством.',()=>mountScene(root,store))},{...sig,once:true});
- resize=new ResizeObserver(size);resize.observe(view);visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible){last=0;wake(2)}else{stopKeys();if(frame)cancelAnimationFrame(frame);frame=0}}, {rootMargin:'80px'});visibility.observe(view);
+ // Scrolling or reparenting into the native dialog can deliver leave + enter
+ // in a single callback. Only the newest entry is the current visibility.
+ resize=new ResizeObserver(size);resize.observe(view);visibility=new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;if(visible){last=0;wake(2)}else{stopKeys();if(frame)cancelAnimationFrame(frame);frame=0}}, {rootMargin:'80px'});visibility.observe(view);
  update(p);unsubscribe=store.subscribe(next=>{if(!root.isConnected){teardown();return}if(previewFrame){cancelAnimationFrame(previewFrame);previewFrame=0;pending=undefined}if(previewRoom){roomStamp='';previewRoom=false}update(next)});size();walkUI();wake(4);
 }

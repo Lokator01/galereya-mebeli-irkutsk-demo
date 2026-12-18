@@ -13,25 +13,35 @@ export function openingTransform(o:Opening,p:Project){
 function furniture(i:Item,selected:boolean,bad:boolean,upper:boolean){
  const {w,d,kind:k}=i,hi=['upper','hood','lamp','microwave'].includes(k)
  let fill=({fridge:'#c6cecb',sink:'#d6c6ab',oven:'#b4b8af',tall:'#c8b090',base:'#d6c3a6',cornerBase:'#ccb594',dishwasher:'#c4ced0',microwave:'#c2c7c3',upper:'#e5d8bb',island:'#d7c6ac',table:'#c9ae88',chair:'#d0b998',hood:'#e6e9df',lamp:'#eee1ad'})[k]
+ if(k==='fridge'&&i.installation==='integrated')fill='#d6c3a6'
+ const cornerTop=k==='upper'&&i.blind
+ const gx=w*(.36/.68),gz=d*(.36/.68),outline=cornerTop
+  ?i.blind==='left'?`0,0 ${w},0 ${w},${gz} ${gx},${d} 0,${d}`
+   :`0,0 ${w},0 ${w},${d} ${w-gx},${d} 0,${gz}`:''
  const radius=['table','chair','island'].includes(k)?Math.min(w,d)*.12:.022
  let details=''
  if(k==='sink')details=r(w*.12,d*.19,w*.49,d*.58,'#b3bcb3',d*.075)+r(w*.17,d*.25,w*.39,d*.44,'none',d*.065)+ellipse(w*.385,d*.53,.021,.021,'#787f74')+Array.from({length:4},(_,j)=>line(w*(.69+j*.05),d*.29,w*(.69+j*.05),d*.66)).join('')+line(w*.35,d*.09,w*.35,d*.34)
  if(k==='oven')details=r(w*.08,d*.1,w*.84,d*.78,'#555b53',.03)+[.31,.69].flatMap(x=>[.33,.68].map(y=>ellipse(w*x,d*y,Math.min(w,d)*.119,Math.min(w,d)*.119,'none'))).join('')
  if(k==='fridge')details=line(w*.08,d*.72,w*.92,d*.72)+line(w*.13,d*.21,w*.13,d*.55)+line(w*.13,d*.78,w*.13,d*.91)
  if(k==='base'||k==='tall'||k==='island')details=line(w*.05,d*.82,w*.95,d*.82)+line(w*.37,d*.89,w*.63,d*.89)+(k==='tall'?line(w*.05,d*.21,w*.95,d*.72):'')+(k==='island'?line(w*.5,d*.03,w*.5,d*.8):'')
- if(k==='cornerBase'){const blind=i.blind==='left'?0:w/2,door=i.blind==='left'?w/2:0
-  details=r(blind+.025,d*.08,w*.5-.05,d*.84,'#bdab92',.02)+line(blind+.06,d*.15,blind+w*.5-.06,d*.85)+line(door+w*.12,d*.87,door+w*.37,d*.87)
+ if(k==='cornerBase'){const bw=Math.min(w-.18,.70),dw=w-bw,blind=i.blind==='left'?0:dw,door=i.blind==='left'?bw:0
+  details=r(blind+.01,d*.08,Math.max(.005,bw-.02),d*.84,'#bdab92',.012)+line(blind+.014,d*.15,blind+bw-.014,d*.85)+line(door+dw*.22,d*.87,door+dw*.78,d*.87)
+  if(i.cornerSink){const side=i.blind==='right'?1:-1,cx=door+dw*.5+side*.04,cz=d*.47,bw=Math.min(.36,w*.31),bd=Math.min(.29,d*.51)
+   details+=`<g transform="translate(${cx} ${cz}) rotate(${side*-27})">${i.sinkShape==='round'?ellipse(0,0,bd/2,bd/2,'#aebdb7'):r(-bw/2,-bd/2,bw,bd,'#aebdb7',.035)}${ellipse(0,0,.024,.024,'#686b64')}${line(0,-bd*.62,0,-bd*.31)}</g>`
+  }
+
  }
  if(k==='dishwasher')details=r(w*.08,d*.14,w*.84,d*.70,'none',.025)+[.23,.37,.51,.65,.79].map(x=>line(w*x,d*.29,w*x,d*.63)).join('')+line(w*.25,d*.89,w*.75,d*.89)
  if(k==='microwave')details=r(w*.08,d*.15,w*.64,d*.67,'#59615d',.02)+ellipse(w*.83,d*.37,.026,.026,'none')+line(w*.77,d*.66,w*.89,d*.66)
  if(k==='chair')details=r(w*.09,d*.08,w*.82,d*.18,'#b59975',.032)+r(w*.15,d*.35,w*.7,d*.45,'#e1cfb1',.055)
  if(k==='table')details=[.22,.78].map(x=>ellipse(w*x,d*.5,d*.18,d*.18,'#deccad')).join('')+ellipse(w*.5,d*.5,d*.1,d*.1,'#87917b')
- if(k==='upper')details=line(w*.06,d*.15,w*.94,d*.85)+line(w*.06,d*.85,w*.94,d*.15)
+ if(cornerTop)details=i.blind==='left'?line(gx+w*.12,d-d*.06,w-w*.09,gz+d*.08):line(w-gx-w*.12,d-d*.06,w*.09,gz+d*.08)
+ else if(k==='upper')details=line(w*.06,d*.15,w*.94,d*.85)+line(w*.06,d*.85,w*.94,d*.15)
  if(k==='hood')details=Array.from({length:5},(_,j)=>line(w*(.2+j*.15),d*.23,w*(.2+j*.15),d*.76)).join('')
  if(k==='lamp')details=ellipse(w*.5,d*.5,w*.38,d*.38,'#eadfc1')+ellipse(w*.5,d*.5,w*.23,d*.23,'none')
  const tone=selected?'#33594a':bad?'#a34c3b':'#68675a';const active=hi===upper
- return `<g data-pdraw-item="${xml(i.id)}" ${active?`data-pitem="${xml(i.id)}"`:''} transform="${itemTransform(i)}" opacity="${active?1:hi?.42:.55}" pointer-events="${active?'all':'none'}" stroke-linejoin="round"><title>${names[k]}, ${cm(w)} × ${cm(d)} см</title>
- <g stroke="${tone}" stroke-width="${selected?.024:.012}" ${hi&&!active?'stroke-dasharray=".055 .035"':''}>${r(0,0,w,d,hi&&!active?'none':fill,radius)}</g>
+ return `<g data-pdraw-item="${xml(i.id)}" ${active?`data-pitem="${xml(i.id)}"`:''} transform="${itemTransform(i)}" opacity="${active?1:hi?.42:.55}" pointer-events="${active?'all':'none'}" stroke-linejoin="round"><title>${cornerTop?'Угловой навесной шкаф':i.cornerSink?'Угловая тумба с мойкой':names[k]}${k==='fridge'?(i.installation==='integrated'?' (встроенный)':' (отдельно стоящий)'):''}, ${cm(w)} × ${cm(d)} см</title>
+ <g stroke="${tone}" stroke-width="${selected?.024:.012}" ${hi&&!active?'stroke-dasharray=".055 .035"':''}>${cornerTop?`<polygon points="${outline}" fill="${hi&&!active?'none':fill}"/>`:r(0,0,w,d,hi&&!active?'none':fill,radius)}</g>
  <g stroke="${k==='oven'?'#ddd7bc':tone}" stroke-width=".013" opacity="${active?.91:.64}" stroke-linecap="round">${hi&&!active?'':details}</g>
  ${selected?`<rect x="-.025" y="-.025" width="${w+.05}" height="${d+.05}" rx=".04" stroke="#39664f" fill="none" stroke-width=".025" vector-effect="none"/>`:''}</g>`
 }

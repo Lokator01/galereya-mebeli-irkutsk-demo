@@ -2,26 +2,29 @@
 import sys
 from playwright.sync_api import sync_playwright
 base=(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:5189').rstrip('/')
-html='''<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div id="mount"></div><script type=module>
-import {mountPlanner} from '/src/planner/index.ts'; import {createStore} from '/src/core.ts';
-window.store=createStore(localStorage);mountPlanner(document.querySelector('#mount'),store);window.ready=true;
-</script>'''
 with sync_playwright() as pw:
     import os
-    b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
+    b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
     for width,touch in [(1440,False),(390,True)]:
-        ctx=b.new_context(viewport={'width':width,'height':844},has_touch=touch,is_mobile=touch)
+        ctx=b.new_context(reduced_motion='reduce',viewport={'width':width,'height':844},has_touch=touch,is_mobile=touch)
         page=ctx.new_page()
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
-        page.route('**/__planner-ui',lambda route:route.fulfill(content_type='text/html',body=html))
-        def ready():page.wait_for_function('window.ready === true',timeout=15000)
-        page.goto(base+'/__planner-ui');ready()
-        act=lambda name: page.locator(f'[data-pa="{name}"]').click()
-        pick=lambda k,v:page.locator(f'[data-pselect="{k}"]').select_option(v)
+        page.set_default_timeout(7000)
+        def ready():
+            page.locator('[data-gm-view=plan]').click()
+            page.locator('.gp-board').wait_for(state='visible')
+        page.goto(base);ready()
+        def act(name):
+            if name=='reset' and not page.locator('[data-pa=reset]').is_visible():act('room')
+            button=page.locator(f'[data-pa="{name}"]:visible').first
+            button.tap() if touch else button.click()
+        def pick(k,v):
+            el=page.locator('[data-gm-quick-layout]' if k=='preset' else f'[data-pselect="{k}"]')
+            el.select_option(v)
         def field(k,v):
             f=page.locator(f'[data-pfield="{k}"]');f.fill(str(v));f.press('Tab')
-        state=lambda: page.evaluate('store.get()')
+        state=lambda: page.evaluate("JSON.parse(localStorage.getItem('gm-projection-v1'))")
         def item(key):return next(i for i in state()['items'] if i['id']==key)
         def opening(key):return next(o for o in state()['room']['openings'] if o['id']==key)
         for layout in ['straight','corner','u','custom','island']:
@@ -33,7 +36,7 @@ with sync_playwright() as pw:
         field('height',302);assert state()['room']['height']==3.02
         view=page.locator('.gp-board')
         def screen(x,z):
-            view.scroll_into_view_if_needed()
+            view.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
             return page.evaluate('([x,z])=>{const p=new DOMPoint(x,z).matrixTransform(document.querySelector(".gp-board").getScreenCTM());return [p.x,p.y]}',[x,z])
         cdp=ctx.new_cdp_session(page)
         def drag(a,b):
@@ -48,6 +51,17 @@ with sync_playwright() as pw:
         # east wall drag
         orig=state()['room']['width'];z=state()['room']['depth']*.69
         drag((orig+.16,z),(orig+.46,z));assert state()['room']['width']>orig+.15,(width,state()['room'])
+        # Expand each of the other walls in screen space. The negative-axis grips
+        # must move the room origin, not leave the original run stranded in space.
+        for side in ['west','north','south']:
+            act('room');before=state()
+            w,d=before['room']['width'],before['room']['depth']
+            pos,delta,k=({'west':((-.16,d*.69),(-.25,0),'width'),
+                          'north':((w*.69,-.16),(0,-.25),'depth'),
+                          'south':((w*.69,d+.16),(0,.25),'depth')})[side]
+            drag(pos,(pos[0]+delta[0],pos[1]+delta[1]))
+            assert state()['room'][k]>before['room'][k]+.15,(width,side,state()['room'],before['room'])
+            act('undo');assert state()==before
         def drag_item(key,dx,dz):
             i=item(key);start=(i['x'],i['z']);drag(start,(start[0]+dx,start[1]+dz));new=item(key)
             assert abs(new['x']-start[0])+abs(new['z']-start[1])>.1,(width,key,new)
@@ -125,6 +139,21 @@ with sync_playwright() as pw:
         assert len(now)==len(old)+1 and now[-1]['kind']=='hood'
         assert sum(i['kind']=='hood' for i in now)==sum(i['kind']=='hood' for i in old)+1
         assert page.locator('[data-pdraw-item="'+now[-1]['id']+'"]').count()==1
+        # The selected module is replaced, never overlaid by a second solid.
+        act('reset');act('items');pick('layer','low');pick('item','base-a')
+        n=len(state()['items']);old=item('base-a');act('insert-appliance')
+        assert item('base-a')['kind']=='dishwasher' and item('base-a')['x']==old['x'] and len(state()['items'])==n
+        act('undo');assert item('base-a')==old
+        pick('layer','high');pick('item','upper-a');act('insert-appliance')
+        assert item('upper-a')['kind']=='microwave' and len(state()['items'])==n
+        act('undo');pick('kind','integrated-fridge');act('additem')
+        added=state()['items'][-1];assert added['installation']=='integrated' and added['kind']=='fridge'
+        pick('installation','freestanding');assert item(added['id'])['installation']=='freestanding' and len(state()['items'])==n+1
+        act('undo');assert item(added['id'])['installation']=='integrated'
+        # Both default appliances can be selected and physically dragged on their correct row.
+        for key,row in [('dishwasher','low'),('microwave','high'),('hood','high')]:
+            pick('layer',row);pick('item',key);drag_item(key,0,.46);act('undo')
+        act('reset')
         act('openings');pick('opening','entry')
         for side in ['north','east','south','west']:
             pick('wall',side)
@@ -138,6 +167,6 @@ with sync_playwright() as pw:
         print(f'{width}px: area (including 900 m²), invalid input, exact large dimensions, empty/reset/undo, one hood, door swing and hinges on every wall PASS',flush=True)
         assert not errors,errors
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
-        print(f'{width}px {"CDP touch" if touch else "mouse"}: presets, size controls, wall, 4 item drags, 2 opening drags, constraints, add/remove/rotate, layer, collision, undo/redo, zoom/pan, pinch (touch) and reload PASS',flush=True)
+        print(f'{width}px {"CDP touch" if touch else "mouse"}: presets, size controls, four wall grips, 7 item drags, 2 opening drags, constraints, add/remove/rotate, layer, collision, undo/redo, zoom/pan, pinch (touch) and reload PASS',flush=True)
         ctx.close()
     b.close()
