@@ -56,3 +56,5 @@
 
 
 .gm-lead .gm-lead-archive{width:100%}.gm-lead [data-archive-list]{display:grid;justify-items:start}
+
+.gm-lead-closer{display:flex;align-items:center;gap:.55rem;width:fit-content;cursor:pointer;font-weight:600;min-height:44px}.gm-lead-closer input{width:1.12em;height:1.12em;accent-color:#405e51}.gm-lead-closer+.gm-lead-note{margin-top:0}

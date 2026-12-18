@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // One furniture draw per finish, even for the closed cabinet fronts. Interactive
 // parts keep their real pivots; only their own spans are rewritten when moving.
 type Span={mesh:T.Mesh,owner:string,joint:string,action:string,start:number,count:number,geo?:T.BufferGeometry};
-export function atlas(parent:T.Object3D,nodes:Map<string,T.Group>){
+export function atlas(parent:T.Object3D,nodes:Map<string,T.Group>,surfaces?:{top:T.Material,front:T.Material}){
  const root=new T.Group();parent.add(root);
  const materials=new Map<T.Material,Span[]>(),owners=new Map<string,Span[]>(),joints=new Map<string,Span[]>();
  const append=(m:Map<string,Span[]>,k:string,s:Span)=>{const a=m.get(k);if(a)a.push(s);else m.set(k,[s])};
@@ -21,6 +21,19 @@ export function atlas(parent:T.Object3D,nodes:Map<string,T.Group>){
  }
  for(const [m,spans] of materials){let offset=0;
   const pieces=spans.map(s=>{const source=s.mesh.geometry,geo=source.index?source.toNonIndexed():source.clone();geo.applyMatrix4(s.mesh.matrixWorld);geo.clearGroups();
+   // A worktop is cut from a slab, not a row of independently stretched
+   // square photos. Sample one metre-scaled surface across adjacent parts.
+   // UVs remain bound to each piece afterwards (moving doors don't swim).
+   if(surfaces&&(m===surfaces.top||m===surfaces.front)){
+    const pos=geo.getAttribute('position'),normal=geo.getAttribute('normal'),uv=geo.getAttribute('uv');
+    const stone=m===surfaces.top;
+    for(let i=0;i<pos.count;i++){
+     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=normal.getX(i),ny=normal.getY(i),nz=normal.getZ(i);
+     if(Math.abs(ny)>.66)uv.setXY(i,x*.75,z*.75);
+     else {const horizontal=Math.abs(nx)>Math.abs(nz)?z:x;
+      uv.setXY(i,stone?(x+z)*.74:horizontal*1.25,stone?y*.74:y*.78)}
+    }
+   }
    s.start=offset;s.count=geo.getAttribute('position').count;offset+=s.count;return geo});
   const geo=mergeGeometries(pieces,false);pieces.forEach(g=>g.dispose());if(!geo)continue;
   for(const name of ['position','normal']) (geo.getAttribute(name) as T.BufferAttribute).setUsage(T.DynamicDrawUsage);

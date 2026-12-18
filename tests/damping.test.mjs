@@ -17,6 +17,9 @@ test('both close fully, never rebound, equivalent across frame rates including a
  }
 });
 test('last 23% is visibly longer with the damper while middle travel is unchanged',()=>{
- function tail(soft){let r=.23,i=0;while(r>0&&i<400){r=closeRemaining(r,.001,soft);i++}return i;}
- const off=tail(false),on=tail(true);assert.ok(off>=70&&off<=71);assert.ok(on>=210&&on<=220);assert.ok(on>off*2.9);
+ function tail(soft){let r=.23,i=0;while(r>0&&i<1600){r=closeRemaining(r,.001,soft);i++}return i;}
+ const off=tail(false),on=tail(true);assert.ok(off>=70&&off<=71);assert.ok(on>=550&&on<=900, `damped tail not clearly visible: ${on}ms`);assert.ok(on>off*7);
+ // A stationary last frame padded with delay is not a visible soft close.
+ assert.equal(closeRemaining(1,.32,false),0);assert.ok(closeRemaining(1,.32,true)>.12);
+ assert.ok(closeRemaining(1,.6,true)<closeRemaining(1,.32,true));
 });

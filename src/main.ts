@@ -75,12 +75,16 @@ box.innerHTML=`
  </div>
  <p class="gm-viewport-status" role="status" aria-live="polite"></p>
  <details class="gm-material-details" open>
-  <summary>Материалы и отделка</summary><p>Образцы условные. Изменения сразу видны в 3D и в расчёте.</p>
+  <summary>Материалы и отделка</summary>
+  <div class="gm-finish-controls">
+   <select aria-label="Раздел отделки" data-finish-group>${groups.map(({key,label})=>`<option value="${key}">${label}</option>`).join('')}</select>
+   <div aria-label="Прокрутка образцов"><button type="button" data-finish-scroll="-1" aria-label="Предыдущие образцы">‹</button><button type="button" data-finish-scroll="1" aria-label="Следующие образцы">›</button></div>
+  </div><p>Образцы условные. Изменения сразу видны в 3D и в расчёте.</p>
   <div class="gm-swatches" aria-label="Материалы кухни"></div>
  </details>`
 scene.append(box)
 const palette=box.querySelector<HTMLElement>('.gm-swatches')!,viewport=box.querySelector<HTMLElement>('.gm-viewport')!,status=box.querySelector<HTMLElement>('.gm-viewport-status')!
-palette.innerHTML=groups.map(({key,label})=>'<fieldset><legend>'+label+'</legend><div>'+materialOptions[key].map(code=>{
+palette.innerHTML=groups.map(({key,label})=>'<fieldset data-group="'+key+'"><legend>'+label+'</legend><div>'+materialOptions[key].map(code=>{
  const [name,color,texture]=swatches[code]??[code,'#d7cabe']
  const display=key==='wall'&&code==='clay'?'Глина':key==='floor'&&code==='walnut'?'Орех':key==='floor'&&code==='oak'?'Дубовая доска':key==='wall'&&code==='stone'?'Серый камень':name
  return '<button type="button" data-material="'+key+'" data-code="'+code+'" aria-label="'+label+': '+display+'"><i data-texture="'+(texture??'')+'" aria-hidden="true" style="--swatch:'+color+'"></i><span>'+display+'</span></button>'
@@ -99,11 +103,54 @@ const settings=workbench.querySelector<HTMLButtonElement>('[data-gm-settings]')!
 const toolTabs=workbench.querySelector<HTMLElement>('#gm-tools-tabs')!
 const toolChoices=[...toolTabs.querySelectorAll<HTMLButtonElement>('[data-tool]')]
 const details=box.querySelector<HTMLDetailsElement>('.gm-material-details')!
+// Use the very same controls and project subscription in both the mobile finish
+// drawer and the desktop inspector, including when the existing studio enters a dialog.
+const finishDock=document.createElement('div')
+finishDock.className='gm-finish-dock'
+workbench.querySelector('.gm-workbench-body')!.before(finishDock)
+const compactFinishes=matchMedia('(max-width:760px), (max-height:500px) and (orientation:landscape) and (max-width:1024px)')
+const finishSelect=details.querySelector<HTMLSelectElement>('[data-finish-group]')!
+const finishNav=[...details.querySelectorAll<HTMLButtonElement>('[data-finish-scroll]')]
+const finishGroups=[...palette.querySelectorAll<HTMLFieldSetElement>('fieldset[data-group]')]
+const finishSummary=details.querySelector('summary')!
+let compactOpen=false,wideOpen=true
+function selectedRail(){return palette.querySelector<HTMLElement>('fieldset[data-active] > div')!}
+function syncArrows(){
+ if(!compactFinishes.matches||!details.open||workbench.dataset.view==='plan')return
+ const row=selectedRail()
+ finishNav[0].disabled=row.scrollLeft<2
+ finishNav[1].disabled=row.scrollLeft+row.clientWidth>=row.scrollWidth-2
+}
+function setFinishGroup(){
+ for(const field of finishGroups)field.toggleAttribute('data-active',field.dataset.group===finishSelect.value)
+ const row=selectedRail(),selected=row.querySelector<HTMLButtonElement>('[aria-pressed=true]')
+ // Frame the selected sample without scrolling the document or its modal.
+ if(compactFinishes.matches&&details.open&&selected&&row.clientWidth)row.scrollLeft=selected.offsetLeft
+ requestAnimationFrame(syncArrows)
+}
+function dockFinishes(){
+ const compact=compactFinishes.matches
+ if(compact){wideOpen=details.open;finishDock.append(details);details.open=compactOpen}
+ else if(details.parentElement===finishDock){compactOpen=details.open;box.append(details);details.open=wideOpen}
+ setFinishGroup()
+}
+finishSelect.addEventListener('change',setFinishGroup)
+for(const field of finishGroups)field.firstElementChild?.nextElementSibling?.addEventListener('scroll',syncArrows,{passive:true})
+for(const b of finishNav)b.addEventListener('click',()=>{
+ const row=selectedRail()
+ row.scrollBy({left:Number(b.dataset.finishScroll)*Math.max(1,row.clientWidth-65),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+})
+details.addEventListener('toggle',()=>{if(compactFinishes.matches&&details.open){showTool();setFinishGroup()}})
+compactFinishes.addEventListener('change',()=>{showTool();dockFinishes()})
+window.addEventListener('resize',syncArrows,{passive:true})
+dockFinishes()
 type Tool='plan'|'camera'|'finish'
 function showTool(tool?:Tool){
  const view=workbench.dataset.view
  const noCamera=viewport.querySelector('.ks-fallback')!==null
  if(tool==='camera'&&noCamera)tool='finish'
+ if(compactFinishes.matches&&tool==='finish'){details.open=true;tool=undefined;finishSelect.focus({preventScroll:true})}
+ if(compactFinishes.matches&&tool)details.open=false
  for(const b of toolChoices){
   b.hidden=b.dataset.tool==='plan'?view==='scene':view==='plan'||b.dataset.tool==='camera'&&noCamera
   b.setAttribute('aria-pressed',String(b.dataset.tool===tool))
@@ -191,6 +238,7 @@ workbench.addEventListener('click',ev=>{
 fullDialog.addEventListener('cancel',e=>{e.preventDefault();if(workbench.dataset.tool){showTool();settings.focus()}else fullScreen(false)})
 window.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return
+ if(compactFinishes.matches&&details.open&&workbench.dataset.view!=='plan'&&workbench.contains(document.activeElement)){e.preventDefault();details.open=false;finishSummary.focus({preventScroll:true});return}
  if(workbench.querySelector('.gm-stage[data-scene-mode="walk"],.gm-stage[data-scene-mode="seat"]')){e.preventDefault();return}
  if(workbench.dataset.tool){e.preventDefault();showTool();settings.focus({preventScroll:true})}
 })

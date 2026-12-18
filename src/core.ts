@@ -1,10 +1,12 @@
+import {furnishCorners} from './planner/fitted-corners.ts'
+import {isOldFactory} from './planner/legacy-presets.ts'
 import {blocksOpening} from './planner/clearance.ts'
 export type Layout='straight'|'corner'|'u'|'island'|'custom'
 export type Kind='base'|'upper'|'tall'|'sink'|'fridge'|'oven'|'island'|'table'|'chair'|'hood'|'lamp'|'cornerBase'|'dishwasher'|'microwave'
 export type Item={id:string,kind:Kind,x:number,z:number,w:number,d:number,h:number,rotation:number,hinge?:'left'|'right',blind?:'left'|'right',anchorId?:string,installation?:'integrated'|'freestanding',cornerSink?:true,sinkShape?:'round'|'rect'}
 export type Opening={id:string,kind:'window'|'door',wall:'north'|'east'|'south'|'west',offset:number,width:number,height:number,sill:number,swing?:'in'|'out',hinge?:'left'|'right'}
 export const materialOptions={front:['oak','graphite','milk','olive','cream','clay','navy','ash','sage','aubergine'],top:['stone','walnut','chalk','travertine','terrazzo','basalt','sandstone','granite'],handle:['brass','black','steel','bronze'],floor:['oak','tile','walnut','limestone'],wall:['linen','stone','sage','clay'],light:['warm','neutral']} as const
-export type Project={layout:Layout,room:{width:number,depth:number,height:number,openings:Opening[]},items:Item[],materials:{-readonly [K in keyof typeof materialOptions]:string}}
+export type Project={layout:Layout,softClose:boolean,room:{width:number,depth:number,height:number,openings:Opening[]},items:Item[],materials:{-readonly [K in keyof typeof materialOptions]:string}}
 export type Store={get():Project,keepRoom():void,edit(fn:(draft:Project)=>void,origin?:'wall-resize'):void,subscribe(fn:(project:Project)=>void):()=>void,undo():void,redo():void,preset(layout:Layout,keepCurrentRoom?:boolean):string|undefined,reset():void}
 const key='gm-projection-v1'
 const layouts:Layout[]=['straight','corner','u','island','custom']
@@ -28,13 +30,14 @@ export function roomSizeForArea(room:Dimensions,m2:number):Dimensions {
 const minSize:Record<Layout,[number,number]>={custom:[2,2],straight:[2.42,2],corner:[2.15,2.2],u:[2.62,2.25],island:[3.8,3.55]}
 export function presetProblem(layout:Layout,room:Dimensions):string|undefined {
   const [w,d]=minSize[layout]
+  if(layout==='u'&&room.width>7)return 'Для готовой П-образной кухни расстояние между боковыми стенами должно быть не больше 7 м. В большей комнате можно собрать свой эскиз.'
   if(room.width<w||room.depth<d)return 'Для этой расстановки нужно не меньше '+w.toLocaleString('ru-RU')+' × '+d.toLocaleString('ru-RU')+' м с местом для прохода. Размеры комнаты оставлены без изменений.'
 }
 function sampleRoom(layout:Layout):Room {
   const width=layout==='island'?5.4:layout==='u'?4.8:4.6,depth=layout==='island'?4.7:4
   return {width,depth,height:2.8,openings:[
-    {id:'win',kind:'window',wall:'east',offset:Math.min(depth-1,2.95),width:1.55,height:1.25,sill:.95},
-    {id:'entry',kind:'door',wall:'south',offset:width-.67,width:.9,height:2.1,sill:0,hinge:'right',swing:'in'}
+    {id:'win',kind:'window',wall:layout==='corner'?'north':'east',offset:layout==='corner'?1.10:Math.min(depth-1,2.95),width:layout==='corner'?1.18:1.55,height:1.25,sill:.95},
+    {id:'entry',kind:'door',wall:'south',offset:layout==='corner'?1.85:layout==='u'?1.65:width-.67,width:.9,height:2.1,sill:0,hinge:'right',swing:'in'}
   ]}
 }
 const openingBlocked=(room:Room,i:Item)=>room.openings.some(o=>blocksOpening(room,i,o))
@@ -45,11 +48,11 @@ function furnish(layout:Layout,room:Room):Item[]{
   }
   if(layout==='custom')return items
   // Runs have real cabinet sizes. Large rooms do not get oversized appliances or ten-metre counters.
-  const L=layout==='u'?Math.min(W,5.75):Math.min(W,5.4)
+  const L=layout==='u'?W:Math.min(W,5.4)
   const start=(layout==='corner'||layout==='u')?W-L:Math.min(.5,(W-L)/2)
   // A single finished back line for every cabinet and both blind returns. No
   // arbitrary gap behind the corner or 12 cm empty slot beside the fridge.
-  const scribe=.006,bodyDepth=.62,returnStart=scribe+bodyDepth
+  const scribe=.006
   const right=start+L-scribe, left=start+scribe, isU=layout==='u', isL=layout==='corner'
   const upper=(base:Item,id:string,kind:'upper'|'microwave'|'hood'='upper')=>{
     const inset=(base.d-.36)/2
@@ -64,51 +67,14 @@ function furnish(layout:Layout,room:Room):Item[]{
   const north=(id:string,k:Kind,w:number,opt:Partial<Item>={})=>{
     const d=k==='fridge'?.70:.62,i=add(id,k,x+w/2,scribe+d/2,w,d,k==='fridge'?1.98:.91,0,opt);x+=w;return i
   }
-  const corner=(id:string,w:number,blind:'left'|'right')=>north(id,'cornerBase',w,{blind,hinge:blind==='right'?'left':'right'})
   const cabinets=(span:number,name:string)=>{
     const count=Math.max(1,Math.ceil(span/.88));if(span<.22)return
     for(let n=0;n<count;n++)north(n===0?name:name+'-'+n,'base',span/count)
   }
-  const ret=(side:'east'|'west',from:number,id:string,kind:Kind,w:number)=>{
-    const d=kind==='fridge'?.70:.62
-    return add(id,kind,side==='east'?right-d/2:left+d/2,from+w/2,w,d,kind==='fridge'?1.98:.91,side==='east'?90:270,{hinge:side==='east'?'right':'left'})
-  }
-  if(isU){
-    const c=Math.min(1.18,(right-left-.6)/2),mid=right-left-2*c
-    corner('corner-west',c,'left')
-    // Keep a full-width sink in a small U; move the dishwasher onto the return if necessary.
-    const dw=mid>=1.42, sinkW=dw?Math.min(.78,mid-.60-.22):Math.min(.82,mid)
-    if(dw)north('dishwasher','dishwasher',.6)
-    const remainder=mid-(dw?.6:0)-sinkW
-    north('sink','sink',remainder<.22?sinkW+remainder:sinkW)
-    if(remainder>=.22)cabinets(remainder,'base-a')
-    corner('corner-end',c,'right')
-    let west=returnStart
-    const first=ret('west',west,dw?'return-west':'dishwasher',dw?'base':'dishwasher',.60);west+=.60
-    if(D>=3.55){ret('west',west,'return-west-2','base',.48);west+=.48}
-    ret('west',west,'fridge','fridge',.66)
-    let east=returnStart
-    if(D>=3.0){ret('east',east,'return-a','base',.6);east+=.6}
-    const o=ret('east',east,'oven','oven',.6);east+=.6;upper(o,'hood','hood')
-    if(D>=3.65)ret('east',east,'return-b','base',.62)
-    upper(first,'upper-a','microwave')
-    const sink=items.find(i=>i.kind==='sink')!;upper(sink,'upper-b')
-    const base=items.find(i=>i.id==='base-a');if(base&&base.w>=.42)upper(base,'upper-c')
-  }else if(isL&&L<3.65){
-    // Compact L: fridge at the open end of the return instead of in the sealed corner.
-    const c=Math.min(1.16,Math.max(.98,L*.31)),straight=right-left-c
-    const sink= north('sink','sink',Math.min(.72,straight-.34))
-    cabinets(straight-sink.w,'base-a');corner('corner-end',c,'right')
-    const o=ret('east',returnStart,'oven','oven',.60);upper(o,'hood','hood')
-    let z=returnStart+.60
-    // Put the preparation surface between the hob and the tall appliance.
-    if(D>=2.64){ret('east',z,'return-a','base',.42);z+=.42}
-    else {ret('east',z,'return-a','base',.25);z+=.25}
-    ret('east',z,'fridge','fridge',.60)
-    upper(sink,'upper-a','microwave')
-  }else {
-    const c=isL?1.18:0
-    const fridgeW=.64,available=right-x-c-fridgeW, dw=available>=2.25
+  if(layout==='corner'||layout==='u'){
+    items.push(...furnishCorners(layout,room))
+  }else{
+    const fridgeW=.64,available=right-x-fridgeW, dw=available>=2.25
     const sinkW=Math.min(.76,available-(dw?.6:0)-.60-.35)
     // With no spacer, hinge the door on the aisle side. The handle must
     // not enter the side wall when the door reaches ninety degrees.
@@ -116,42 +82,15 @@ function furnish(layout:Layout,room:Room):Item[]{
     if(dw)north('dishwasher','dishwasher',.60)
     const sink=north('sink','sink',sinkW,{hinge:'right'})
     const prep=available-(dw?.60:0)-sinkW-.60
-    // On a straight wall leave some worktop beyond the hob. In an L the corner already provides it.
-    const landing=!isL&&prep>=.9?Math.min(.65,prep-.48):0
+    // On a straight wall leave some worktop beyond the hob.
+    const landing=prep>=.9?Math.min(.65,prep-.48):0
     cabinets(prep-landing,'base-a')
     const o=north('oven','oven',.60);upper(o,'hood','hood')
-    if(isL){corner('corner-end',c,'right');ret('east',returnStart,'return-a','base',.70)
-      if(D>=2.95)ret('east',returnStart+.7,'return-b','base',.70)
-    }else if(landing)cabinets(landing,'base-b')
+    if(landing)cabinets(landing,'base-b')
     const base=items.find(i=>i.id==='base-a');if(base)upper(base,'upper-a')
     upper(sink,'upper-b')
     const mf=items.find(i=>i.kind==='dishwasher'||i.id==='base-b')
     if(mf)upper(mf,'microwave','microwave')
-  }
-  // A real five-sided upper corner, aligned with 36 cm wall cabinets.
-  // Add only where both supporting walls and free space exist; a blocked
-  // corner does not remove the oven hood, glazing or existing equipment.
-  if(isL||isU){
-    const side=.68,hoodClearance=.10
-    const blockers=(item:Item)=>items.filter(other=>{
-      if(other.id===item.id||!['upper','microwave','hood','fridge','tall'].includes(other.kind))return false
-      const turn=other.rotation%180!==0,turnItem=item.rotation%180!==0,gap=other.kind==='hood'||item.kind==='hood'?hoodClearance:.004
-      return Math.abs(item.x-other.x)<((turnItem?item.d:item.w)+(turn?other.d:other.w))/2+gap
-        &&Math.abs(item.z-other.z)<((turnItem?item.w:item.d)+(turn?other.w:other.d))/2+gap
-    })
-    for(const blind of (isU?['left','right']:['right']) as ('left'|'right')[]){
-      if(blind==='left'?left>.07:W-right>.07)continue
-      const candidate:Item={id:blind==='left'?'upper-corner-west':'upper-corner-end',kind:'upper',w:side,d:side,h:.65,
-        x:rounded(blind==='left'?left+side/2:right-side/2),z:rounded(scribe+side/2),rotation:0,blind,hinge:blind}
-      if(openingBlocked(room,candidate))continue
-      const nearby=blockers(candidate)
-      if(nearby.length===1&&nearby[0].kind==='microwave'&&nearby[0].rotation%180!==0){
-        const micro=nearby[0],before=micro.z
-        micro.z=rounded(candidate.z+side/2+micro.w/2+.012)
-        if(blockers(candidate).length||blockers(micro).length||openingBlocked(room,micro)||micro.z+micro.w/2>D-.02)micro.z=before
-      }
-      if(!blockers(candidate).length)items.push(candidate)
-    }
   }
   if(layout==='island'){
     const w=Math.min(1.84,W-2.0),d=.86,x=start+L*.48,z=Math.min(2.10,D-.92-d/2)
@@ -160,7 +99,7 @@ function furnish(layout:Layout,room:Room):Item[]{
   }
   const dining=layout==='island'?W>=5.2&&D>=4.65:W>=3.85&&D>=3.8
   if(dining){
-    const tx=layout==='island'?start+1.65:isU||isL?start+L*.48:Math.min(W*.48,2.4)
+    const tx=layout==='island'?start+1.65:isL?start+L*.32:isU?start+L*.57:Math.min(W*.48,2.4)
     const tz=layout==='island'?Math.min(D-.51,3.98):Math.min(D-.83,2.92)
     const along=layout==='island',dx=along?.84:0,dz=along?0:.57
     const chairs=[add('table','table',tx,tz,1.12,.66,.76),add('chair-a','chair',tx-dx,tz-dz,.44,.44,.85,along?270:0),add('chair-b','chair',tx+dx,tz+dz,.44,.44,.85,along?90:180)]
@@ -173,7 +112,8 @@ function furnish(layout:Layout,room:Room):Item[]{
         const [w,d]=rect(i)
         if(i.x<w/2+.09||i.z<d/2+.09||i.x+w/2>W-.09||i.z+d/2>D-.09||openingBlocked(room,i))return false
         if(obstacles.some(other=>{const [ow,od]=rect(other)
-          return Math.abs(i.x-other.x)<(w+ow)/2+.36 && Math.abs(i.z-other.z)<(d+od)/2+.36
+          const reach=other.kind==='fridge'?other.w+.08:.36
+          return Math.abs(i.x-other.x)<(w+ow)/2+reach && Math.abs(i.z-other.z)<(d+od)/2+reach
         }))return false
       }
       return true
@@ -205,12 +145,12 @@ function fittedLayout(layout:Layout,r:Room):Item[]|undefined {
 }
 export function makeProject(layout:Layout='corner'):Project {
   const room=sampleRoom(layout)
-  return {layout,room,items:furnish(layout,room),materials:{front:'graphite',top:'stone',handle:'brass',floor:'oak',wall:'linen',light:'warm'}}
+  return {layout,softClose:true,room,items:furnish(layout,room),materials:{front:'graphite',top:'stone',handle:'brass',floor:'oak',wall:'linen',light:'warm'}}
 }
 
 export function fitProject(d:Project):Project {
   const layout=layouts.includes(d.layout)?d.layout:'corner'
-  const p:Project={layout,room:sampleRoom(layout),items:[],materials:{front:'graphite',top:'stone',handle:'brass',floor:'oak',wall:'linen',light:'warm'}}
+  const p:Project={layout,softClose:d.softClose!==false,room:sampleRoom(layout),items:[],materials:{front:'graphite',top:'stone',handle:'brass',floor:'oak',wall:'linen',light:'warm'}}
   const src=d.room??p.room
   const width=clamp(src.width,2,ROOM_MAX_SIDE,p.room.width),depth=clamp(src.depth,2,ROOM_MAX_SIDE,p.room.depth),height=clamp(src.height,2.2,4.6,p.room.height)
   p.room={width,depth,height,openings:[]}
@@ -281,7 +221,13 @@ export function createStore(storage?:Pick<Storage,'getItem'|'setItem'>):Store {
     if(raw&&raw.length<400000){
       const parsed=JSON.parse(raw)
       if(parsed&&parsed.room&&Array.isArray(parsed.items)){
-        value=fitProject(parsed)
+        const locked=storage?.getItem(measureKey)==='1'
+        // Compare the unmodified payload before sanitizing or defaulting any field.
+        // Archives and hand-edited drafts are never rewritten on load.
+        const oldFactory=!locked&&isOldFactory(parsed)
+        value=fitProject(oldFactory?makeProject(parsed.layout):parsed)
+        if(typeof parsed.softClose!=='boolean'&&storage?.getItem('gm-3d-soft-close')==='off')value.softClose=false
+        if(oldFactory)storage?.setItem(key,JSON.stringify(value))
         // Store UI intent separately: archives and downloaded project cards remain plain projects.
         if(storage?.getItem(measureKey)==='1'||!same(value.room,fitProject(makeProject(value.layout)).room))measured.add(value)
       }
@@ -338,7 +284,7 @@ export function createStore(storage?:Pick<Storage,'getItem'|'setItem'>):Store {
         if(!arranged)return 'Здесь мебель перекроет дверь или окно. Переместите проём либо выберите другую форму. Ваш эскиз сохранён.'
         p.items=arranged
       }
-      p.materials=copy(value.materials);commit(p,locked)
+      p.materials=copy(value.materials);p.softClose=value.softClose;commit(p,locked)
     },
     reset(){commit(makeProject(),false)}
   }

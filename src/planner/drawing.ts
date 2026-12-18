@@ -1,4 +1,5 @@
 import type {Item, Project,Opening} from '../core'
+import {junctions} from './junctions.ts'
 import {cm,horizontal,names,issues} from './geometry'
 const xml=(n:string)=>n.replace(/[<>&"']/g,x=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[x]!))
 export const attr=xml
@@ -22,7 +23,8 @@ function furniture(i:Item,selected:boolean,bad:boolean,upper:boolean){
  let details=''
  if(k==='sink')details=r(w*.12,d*.19,w*.49,d*.58,'#b3bcb3',d*.075)+r(w*.17,d*.25,w*.39,d*.44,'none',d*.065)+ellipse(w*.385,d*.53,.021,.021,'#787f74')+Array.from({length:4},(_,j)=>line(w*(.69+j*.05),d*.29,w*(.69+j*.05),d*.66)).join('')+line(w*.35,d*.09,w*.35,d*.34)
  if(k==='oven')details=r(w*.08,d*.1,w*.84,d*.78,'#555b53',.03)+[.31,.69].flatMap(x=>[.33,.68].map(y=>ellipse(w*x,d*y,Math.min(w,d)*.119,Math.min(w,d)*.119,'none'))).join('')
- if(k==='fridge')details=line(w*.08,d*.72,w*.92,d*.72)+line(w*.13,d*.21,w*.13,d*.55)+line(w*.13,d*.78,w*.13,d*.91)
+ if(k==='fridge')details=line(w*.08,d*.74,w*.92,d*.74)+line(w*.13,d*.21,w*.13,d*.55)+line(w*.13,d*.78,w*.13,d*.91)+
+   `<g transform="translate(${w/2} ${d*.46}) rotate(${-i.rotation})"><rect x="-.18" y="-.10" width=".36" height=".2" rx=".03" fill="#355b57" stroke="none"/><text x="0" y=".053" text-anchor="middle" fill="#fff" stroke="none" font-family="system-ui,sans-serif" font-weight="700" font-size=".15">Х</text></g>`
  if(k==='base'||k==='tall'||k==='island')details=line(w*.05,d*.82,w*.95,d*.82)+line(w*.37,d*.89,w*.63,d*.89)+(k==='tall'?line(w*.05,d*.21,w*.95,d*.72):'')+(k==='island'?line(w*.5,d*.03,w*.5,d*.8):'')
  if(k==='cornerBase'){const bw=Math.min(w-.18,.70),dw=w-bw,blind=i.blind==='left'?0:dw,door=i.blind==='left'?bw:0
   details=r(blind+.01,d*.08,Math.max(.005,bw-.02),d*.84,'#bdab92',.012)+line(blind+.014,d*.15,blind+bw-.014,d*.85)+line(door+dw*.22,d*.87,door+dw*.78,d*.87)
@@ -61,6 +63,7 @@ export function drawing(p:Project,opt:DrawOptions){
  const sorted=[...p.items].sort((a,b)=>{const h=(i:Item)=>['upper','hood','lamp','microwave'].includes(i.kind)?1:0;return opt.upper?h(a)-h(b):0})
  return `<defs><pattern id="${uid}grid" width=".25" height=".25" patternUnits="userSpaceOnUse"><path d="M .25 0 H0 V.25" fill="none" stroke="#929386" stroke-opacity=".26" stroke-width=".009"/></pattern><pattern id="${uid}hatch" width=".07" height=".07" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V.07" stroke="#7f8075" stroke-width=".018"/></pattern></defs>
  <g data-pwalls>${roomShell(p,opt)}</g>
+ ${junctions(p).map(j=>`<g transform="translate(${j.x} ${j.z}) rotate(${j.corner.rotation})" pointer-events="none"><title>Угловой добор · ${cm(j.d)} см</title>${r(-j.w/2,-j.d/2,j.w,j.d,'#b29e81')}</g>`).join('')}
  ${sorted.map(i=>furniture(i,opt.selected===i.id,warn.has(i.id),opt.upper)).join('')}
  ${p.room.openings.map(o=>aperture(o,p,opt.selected===o.id,warn.has(o.id))).join('')}
  <g data-pgrips>${wallGrips(p,opt.room)}</g>`

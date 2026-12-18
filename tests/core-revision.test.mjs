@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createStore,makeProject,fitProject,roomArea,roomSizeForArea,ROOM_MAX_SIDE,changeCornerSink} from '../src/core.ts'
 import {issues} from '../src/planner/geometry.ts'
+import {junctions} from '../src/planner/junctions.ts'
 
 const eps=.003
 const by=(p,id)=>p.items.find(i=>i.id===id)
@@ -10,13 +11,13 @@ const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>
 const box=i=>{const turn=i.rotation%180!==0,w=turn?i.d:i.w,d=turn?i.w:i.d;return {l:i.x-w/2,r:i.x+w/2,t:i.z-d/2,b:i.z+d/2}}
 const high=i=>['upper','microwave','hood','lamp'].includes(i.kind)
 
-test('blind corners connect both worktop runs edge-to-edge; opening half faces the accessible aisle',()=>{
+test('blind corners connect both worktop runs through their measured corner post; opening half faces the accessible aisle',()=>{
  for(const layout of ['corner','u']){
   const p=makeProject(layout),cs=p.items.filter(i=>i.kind==='cornerBase')
   assert.equal(cs.length,layout==='u'?2:1)
   for(const c of cs){
    const b=box(c),side=c.blind==='right'?'east':'west',wall=side==='east'?90:270
-   const other=p.items.find(i=>i.rotation===wall&&!high(i)&&Math.abs(box(i).t-b.b)<eps)
+   const post=junctions(p).find(j=>j.corner.id===c.id);assert.ok(post,side);near(post.d,.052);const other=post.neighbor;assert.equal(other.rotation,wall);near(box(other).t-b.b,post.d)
    assert.ok(other,side);const ret=box(other)
    near(side==='east'?b.r:b.l,side==='east'?ret.r:ret.l)
    assert.ok(c.w>.94);assert.notEqual(c.hinge,c.blind)

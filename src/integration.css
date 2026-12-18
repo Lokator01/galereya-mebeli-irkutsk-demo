@@ -156,3 +156,48 @@
 .gm-studio-workbench:is(.is-fullscreen,[data-view=split]) .ks-view .gm-walk-shortcut{position:absolute;left:12px;top:12px;display:block;padding:8px 14px;min-height:40px;border:1px solid #f4eee099;background:#29382fe8;color:#fffaf1;border-radius:7px;box-shadow:0 2px 8px #29262026}
 .gm-studio-workbench[data-tool]:not([data-tool=""]) .ks-view .gm-walk-shortcut{display:none}
 @media(max-width:680px){.gm-studio-workbench:is(.is-fullscreen,[data-view=split]) .ks-view .gm-walk-shortcut{top:8px;left:8px}}
+
+/* Compact finish tray: ordinary document flow rather than a sheet over the
+   camera. In fullscreen, only the remaining space is assigned to the canvas. */
+.gm-finish-dock,.gm-finish-controls{display:none}
+@media (max-width:760px),(max-height:500px) and (orientation:landscape) and (max-width:1024px){
+ .gm-studio-workbench:not([data-view=plan])>.gm-finish-dock{display:block;flex:none;min-width:0}
+ .gm-studio-workbench>.gm-finish-dock .gm-material-details{position:static;display:block;width:auto;border:0;border-bottom:1px solid var(--work-line);border-radius:0;padding:0 10px;background:#f8f5ee;box-shadow:none}
+ .gm-finish-dock summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;min-height:44px;font-size:14px;cursor:pointer}
+ .gm-finish-dock summary::-webkit-details-marker{display:none}
+ .gm-finish-dock summary:after{content:'';width:8px;height:8px;border:solid #465347;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin-right:5px;margin-bottom:4px}
+ .gm-finish-dock details[open] summary:after{transform:rotate(225deg);margin-bottom:-4px}
+ .gm-finish-dock .gm-finish-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+ .gm-finish-controls select,.gm-finish-controls button{border:1px solid #c8c3b4;border-radius:6px;color:#304135;background:#fdfbf5;min-height:44px;font:600 13px/1.1 GallerySans,system-ui;cursor:pointer}
+ .gm-finish-controls select{flex:1;min-width:0;max-width:260px;padding:4px 8px}
+ .gm-finish-controls>div{display:flex;gap:4px}
+ .gm-finish-controls button{width:44px;font:400 23px/1 system-ui}
+ .gm-finish-controls button:disabled{opacity:.33;cursor:default}
+ .gm-finish-dock :is(.gm-material-details>p,.gm-swatches legend,.gm-swatches fieldset:not([data-active])){display:none}
+ .gm-finish-dock .gm-swatches{display:block;padding-bottom:5px}
+ .gm-finish-dock fieldset[data-active]>div{display:flex;position:relative;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;padding:2px 2px 5px}
+ .gm-finish-dock fieldset[data-active] button{flex:0 0 94px;min-width:0;padding:4px 4px 5px;gap:4px;border-radius:7px;scroll-snap-align:start}
+ .gm-finish-dock fieldset[data-active] button i{height:42px;width:100%}
+ .gm-finish-dock fieldset[data-active] button span{font-size:11px;line-height:1.16}
+ .gm-finish-dock fieldset[data-active] button:focus-visible{outline-offset:-2px}
+}
+@media (max-height:500px) and (orientation:landscape) and (max-width:1024px){
+ .gm-finish-dock .gm-material-details[open]{position:relative;padding-left:clamp(175px,25vw,225px);min-height:99px;align-content:center}
+ .gm-finish-dock details[open]>summary,.gm-finish-dock details[open] .gm-finish-controls{position:absolute;left:10px;width:calc(clamp(175px,25vw,225px) - 22px)}
+ .gm-finish-dock details[open]>summary{top:0}
+ .gm-finish-dock details[open] .gm-finish-controls{top:45px}
+ .gm-finish-dock .gm-finish-controls>div{display:none}
+ .gm-finish-dock .gm-swatches{padding:7px 0 0}
+}
+@media (min-width:640px) and (max-width:1024px) and (max-height:500px) and (orientation:landscape){
+ .gm-studio-workbench:not(.is-fullscreen) .gm-workbench-bar{display:flex;align-items:center;gap:6px;padding:4px}
+ .gm-studio-workbench:not(.is-fullscreen) .gm-workbench-top{display:contents}
+ .gm-studio-workbench:not(.is-fullscreen) .gm-workbench-expand{order:3;flex:0 0 44px;padding:4px}
+ .gm-studio-workbench:not(.is-fullscreen) .gm-workbench-expand span,.gm-studio-workbench:not(.is-fullscreen) .gm-price-details{display:none}
+ .gm-studio-workbench:not(.is-fullscreen) .gm-workbench-settings{flex:1;gap:3px}
+ .gm-studio-workbench:not(.is-fullscreen) .gm-workbench-bar :is(button,select){font-size:11px;padding-inline:5px}
+ .gm-studio-workbench:not(.is-fullscreen) .gm-quick-layout{font-size:0}
+ .gm-studio-workbench:not(.is-fullscreen) .gm-quick-layout select{min-width:0;width:90px}
+ .gm-studio-workbench:not(.is-fullscreen) .gm-workbench-price strong{font-size:13px}
+ .gm-studio-workbench[data-view=scene]:not(.is-fullscreen) :is(.ks-view,.gm-start-view){height:clamp(190px,55svh,260px)}
+}

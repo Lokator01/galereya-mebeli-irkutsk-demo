@@ -1,5 +1,9 @@
 /** Native gallery for cleared photographs from this exact salon. */
+const sections = { kitchen: 'Кухни', storage: 'Шкафы и прихожие', bedroom: 'Спальни' } as const
+type Room = keyof typeof sections
 export type CompanyPhoto = {
+  room: Room
+  title: string
   fileStem: string
   width: number
   height: number
@@ -11,6 +15,7 @@ export type CompanyPhoto = {
 
 export const approvedPhotos: CompanyPhoto[] = [
   {
+    room: 'kitchen', title: 'Графит и дерево',
     fileStem: 'salon-fasady',
     width: 1440,
     height: 810,
@@ -20,6 +25,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'bedroom', title: 'Мягкое изголовье',
     fileStem: 'salon-krovat-myagkaya',
     width: 1080,
     height: 1440,
@@ -29,6 +35,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'storage', title: 'Светлая прихожая',
     fileStem: 'salon-prihozhaya',
     width: 721,
     height: 1280,
@@ -38,6 +45,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'storage', title: 'Распашные шкафы',
     fileStem: 'salon-shkafy',
     width: 1080,
     height: 1918,
@@ -47,6 +55,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'kitchen', title: 'Угловая в терракоте',
     fileStem: 'salon-uglovaya-kuhnya',
     width: 1440,
     height: 1920,
@@ -56,6 +65,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'bedroom', title: 'Белая кровать',
     fileStem: 'salon-krovat-belaya',
     width: 1080,
     height: 1440,
@@ -65,6 +75,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'kitchen', title: 'Зелёные фасады',
     fileStem: 'salon-kuhnya-zelenaya',
     width: 721,
     height: 1280,
@@ -74,6 +85,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'kitchen', title: 'Кухня с витринами',
     fileStem: 'salon-kuhnya-svetlaya',
     width: 1200,
     height: 675,
@@ -83,6 +95,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'storage', title: 'Комод и тумба',
     fileStem: 'salon-komod-i-tumba',
     width: 721,
     height: 1280,
@@ -92,6 +105,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'bedroom', title: 'Кровать с панельным изголовьем',
     fileStem: 'salon-spalnya-komplekt',
     width: 721,
     height: 1280,
@@ -101,6 +115,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'storage', title: 'Прихожая с открытой вешалкой',
     fileStem: 'salon-prihozhaya-otkrytaya',
     width: 1080,
     height: 1440,
@@ -110,6 +125,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'bedroom', title: 'Бежевая кровать на ножках',
     fileStem: 'salon-krovat-bezhevaya',
     width: 721,
     height: 1280,
@@ -119,6 +135,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'bedroom', title: 'Спальня с прикроватной тумбой',
     fileStem: 'salon-spalnya-s-tumbami',
     width: 721,
     height: 1280,
@@ -128,6 +145,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'bedroom', title: 'Тёмное дерево',
     fileStem: 'salon-krovat-derevyannaya',
     width: 1080,
     height: 1440,
@@ -137,6 +155,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'storage', title: 'Шкафы под бетон',
     fileStem: 'salon-shkafy-pod-beton',
     width: 721,
     height: 1280,
@@ -146,6 +165,7 @@ export const approvedPhotos: CompanyPhoto[] = [
     approvedForDemo: true,
   },
   {
+    room: 'bedroom', title: 'Зелёное изголовье',
     fileStem: 'salon-krovat-zelenaya',
     width: 1080,
     height: 1918,
@@ -202,114 +222,114 @@ function renderGallery(root: HTMLElement, images: Record<string, string>) {
   const assets = photos(byFilename(images))
   if (!assets.length) return
 
-  const main = root.querySelector<HTMLElement>('#gm-main')!
-  const host = document.createElement('section')
-  host.id = 'works'
-  host.className = 'gs-native-gallery gs-wrap'
-  host.setAttribute('aria-labelledby', 'gs-gallery-title')
-  host.innerHTML = `
-    <style>
-      @media (max-width: 560px) {
-        #gs-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-      }
-    </style>
-    <p class="gs-kicker">Галерея Мебели · Иркутск</p>
-    <h2 class="gs-display" id="gs-gallery-title">Фотографии <em>салона.</em></h2>
-    <div class="gs-native-grid" id="gs-gallery-grid"></div>
-    <dialog class="gs-native-dialog" aria-label="Просмотр фотографий салона">
-      <button class="gs-native-close" type="button" aria-label="Закрыть фотографию">×</button>
-      <figure><img alt=""><figcaption><span aria-live="polite"></span> · <a class="gs-inline" target="_blank" rel="noopener noreferrer">Фото в 2ГИС</a></figcaption></figure>
-      <div class="gs-native-tools">
-        <button type="button" data-prev>Предыдущее фото</button>
-        <button type="button" data-next>Следующее фото</button>
-      </div>
-    </dialog>`
-  main.querySelector('#catalog')!.after(host)
+  // Only a locally cleared photo can occupy this slot; file: uses the same source embedded.
+  const cover = assets.find(photo => photo.fileStem === 'salon-fasady')
+  if (cover) {
+    const img = document.createElement('img')
+    img.fetchPriority = 'high'
+    setPhoto(img, cover, '(max-width: 1800px) 100vw, 1800px')
+    root.querySelector('[data-cover-photo]')!.append(img)
+  }
 
-  const grid = host.querySelector('.gs-native-grid')!
+  const host = root.querySelector<HTMLElement>('#works')!
+  host.innerHTML = `
+    <div class="gs-album-head"><div><p class="gs-kicker">Экспозиция</p><h2 class="gs-display" id="gs-gallery-title">Мебель <em>в салоне.</em></h2></div>
+    <p>Посмотрите, как выглядят фасады, обивка и фурнитура на выставочных образцах.</p></div>
+    <div class="gs-album-bar"><div class="gs-filters" role="group" aria-label="Разделы экспозиции"></div>
+      <div class="gs-album-arrows" aria-label="Прокрутка фотографий">
+        <button type="button" data-shift="-1" aria-controls="gs-gallery-grid" aria-label="Прокрутить фотографии назад">‹</button><button type="button" data-shift="1" aria-controls="gs-gallery-grid" aria-label="Прокрутить фотографии вперёд">›</button>
+      </div>
+    </div>
+    <div class="gs-native-grid" id="gs-gallery-grid" aria-label="Фотографии выбранного раздела"></div>
+    <p class="gs-sr-only" role="status" data-album-status></p>
+    <dialog class="gs-native-dialog" aria-label="Просмотр фотографии">
+      <div class="gs-light-head"><span data-room-label></span><button class="gs-native-close" type="button" aria-label="Закрыть фотографию">×</button></div>
+      <figure><img alt=""><figcaption><span aria-live="polite"></span><a class="gs-inline" target="_blank" rel="noopener noreferrer">Фото в 2ГИС</a></figcaption></figure>
+      <div class="gs-native-tools"><button type="button" data-prev>Предыдущее фото</button><button type="button" data-next>Следующее фото</button></div>
+    </dialog>`
+  const filters = host.querySelector<HTMLElement>('.gs-filters')!
+  const grid = host.querySelector<HTMLElement>('.gs-native-grid')!
+  const arrows = [...host.querySelectorAll<HTMLButtonElement>('[data-shift]')]
   const dialog = host.querySelector<HTMLDialogElement>('dialog')!
   const full = dialog.querySelector<HTMLImageElement>('img')!
   const caption = dialog.querySelector('figcaption span')!
   const source = dialog.querySelector<HTMLAnchorElement>('figcaption a')!
-  full.style.height = 'auto'
+  const counter = host.querySelector<HTMLElement>('[data-album-status]')!
+  let active: Room = 'kitchen'
+  let selected = assets.filter(photo => photo.room === active)
   let index = 0
 
   function select(photoIndex: number) {
-    index = (photoIndex + assets.length) % assets.length
-    const photo = assets[index]
+    index = (photoIndex + selected.length) % selected.length
+    const photo = selected[index]
     setPhoto(full, photo, `min(calc(94vw - 32px), 828px, ${64 * photo.width / photo.height}dvh)`)
-    caption.textContent = `${index + 1} из ${assets.length} · ${photo.caption}`
+    caption.textContent = photo.title
+    dialog.querySelector('[data-room-label]')!.textContent = `${sections[active]} · ${index + 1} из ${selected.length}`
     source.href = photo.source
   }
 
   function createTile(photo: (typeof assets)[number], photoIndex: number) {
     const tile = document.createElement('button')
+    const media = document.createElement('div')
     const image = document.createElement('img')
     const label = document.createElement('span')
     tile.type = 'button'
+    tile.dataset.photo = photo.fileStem
     tile.setAttribute('aria-haspopup', 'dialog')
-    image.style.height = 'auto'
+    tile.setAttribute('aria-label', 'Открыть фото: ' + photo.title)
     image.loading = 'lazy'
     image.decoding = 'async'
-    setPhoto(image, photo, 'auto, (max-width: 560px) calc((100vw - 48px) / 2), (max-width: 835px) 46vw, (max-width: 1130px) 30vw, (max-width: 1450px) 22vw, 290px')
-    label.textContent = photo.caption
-    tile.append(image, label)
-    tile.addEventListener('click', () => {
-      select(photoIndex)
-      dialog.showModal()
-    })
+    setPhoto(image, photo, '(max-width: 560px) 65vw, (max-width: 860px) 41vw, (max-width: 1640px) 28vw, 450px')
+    media.className = 'gs-tile-media'
+    label.textContent = photo.title
+    media.append(image)
+    tile.append(media, label)
+    tile.addEventListener('click', () => { select(photoIndex); dialog.showModal() })
     return tile
   }
 
-  const previewCount = 4
-  grid.append(...assets.slice(0, previewCount).map(createTile))
-  if (assets.length > previewCount) {
-    const expand = document.createElement('button')
-    expand.className = 'gs-cta'
-    expand.type = 'button'
-    expand.style.marginTop = '18px'
-    expand.textContent = `Показать все ${assets.length} фото`
-    expand.setAttribute('aria-expanded', 'false')
-    expand.setAttribute('aria-controls', 'gs-gallery-grid')
-    grid.after(expand)
-
-    expand.addEventListener('click', () => {
-      if (expand.getAttribute('aria-expanded') === 'true') {
-        Array.from(grid.children).slice(previewCount).forEach(tile => tile.remove())
-        expand.textContent = `Показать все ${assets.length} фото`
-        expand.setAttribute('aria-expanded', 'false')
-        expand.scrollIntoView({block: 'nearest'})
-        return
-      }
-      const extraTiles = assets.slice(previewCount).map((photo, offset) => createTile(photo, previewCount + offset))
-      grid.append(...extraTiles)
-      expand.textContent = 'Свернуть фотографии'
-      expand.setAttribute('aria-expanded', 'true')
-      extraTiles[0].focus()
-    })
+  function syncScroll() {
+    arrows[0].disabled = grid.scrollLeft <= 2
+    arrows[1].disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 2
   }
+  function showRoom(room: Room) {
+    active = room
+    // Put the cover last so the next photo the visitor sees is a different kitchen.
+    selected = assets.filter(photo => photo.room === room).sort((a,b) =>
+      Number(a.fileStem === 'salon-fasady') - Number(b.fileStem === 'salon-fasady'))
+    grid.replaceChildren(...selected.map(createTile))
+    grid.scrollTo({left: 0, behavior:'instant'})
+    filters.querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed',String(btn.dataset.room === room)))
+    counter.textContent = `${sections[room]}: ${selected.length} фото`
+    syncScroll()
+  }
+  for(const [key,name] of Object.entries(sections)) {
+    const button = document.createElement('button')
+    button.className = 'gs-category'
+    button.type = 'button'
+    button.dataset.room = key
+    button.setAttribute('aria-controls','gs-gallery-grid')
+    button.textContent = name
+    button.addEventListener('click',()=>showRoom(key as Room))
+    filters.append(button)
+  }
+  showRoom(active)
+  grid.addEventListener('scroll',syncScroll,{passive:true})
+  new ResizeObserver(syncScroll).observe(grid)
+  for(const arrow of arrows) arrow.addEventListener('click',()=>{
+    const first = grid.children[0] as HTMLElement
+    const second = grid.children[1] as HTMLElement
+    if(!second) return
+    const step = second.offsetLeft-first.offsetLeft
+    grid.scrollBy({left: Number(arrow.dataset.shift)*step,behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  })
 
   dialog.querySelector('.gs-native-close')!.addEventListener('click', () => dialog.close())
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close() })
-  dialog.querySelector<HTMLElement>('.gs-native-tools')!.hidden = assets.length < 2
   dialog.querySelector('[data-prev]')!.addEventListener('click', () => select(index - 1))
   dialog.querySelector('[data-next]')!.addEventListener('click', () => select(index + 1))
   dialog.addEventListener('keydown', event => {
-    if (event.key === 'ArrowLeft') select(index - 1)
-    if (event.key === 'ArrowRight') select(index + 1)
+    if (event.key === 'ArrowLeft') { event.preventDefault(); select(index - 1) }
+    if (event.key === 'ArrowRight') { event.preventDefault(); select(index + 1) }
   })
-
-  const galleryNote = root.querySelector('[data-gs-gallery-note]')
-  if (galleryNote) {
-    const link = document.createElement('a')
-    link.className = 'gs-inline'
-    link.textContent = 'Фотографии салона'
-    link.setAttribute('data-gs-gallery-link', '')
-    galleryNote.replaceWith(link)
-  }
-  for (const link of root.querySelectorAll<HTMLAnchorElement>('a[data-gs-gallery-link]')) {
-    link.href = '#works'
-    link.removeAttribute('target')
-    link.removeAttribute('rel')
-  }
 }

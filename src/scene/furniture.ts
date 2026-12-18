@@ -39,7 +39,7 @@ function pull(g:T.Object3D,m:Mats,x:number,y:number,z:number,length:number,verti
  for(const side of [-1,1]) b(h,finish,.012,.015,.029,side*(length*.42),0,.017)
 }
 function sinkTop(g:T.Object3D,m:Mats,w:number,d:number,y:number,blind=0,round=false) {
- const w0=Math.min(w*.61,.5),d0=Math.min(d*.55,.36),bw=blind?Math.min(.395,w0):w0,bd=blind?Math.min(.247,d0):d0,s=.027,deep=.145,ww=w+.018,dd=d+.027;
+ const w0=Math.min(w*.61,.5),d0=Math.min(d*.55,.36),bw=blind?Math.min(.395,w0):w0,bd=blind?Math.min(.247,d0):d0,s=.027,deep=.145,ww=w-.00025,dd=d+.027;
  const radius=Math.min(.203,w*.35,d*.319);
  if(blind||round){
  // A cutout is subtracted from the same stone mesh, using the exact bowl pose.
@@ -149,42 +149,54 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  for(const sign of [-1,1])b(g,fridge&&!integrated?m.steel:m.front,.005,top-toe,d-.004,sign*(half+.0004),(top+toe)/2,0);
  if(island){b(g,m.front,w,top-toe,.018,0,(top+toe)/2,-dep);
  const count=Math.floor(w/.032);for(let n=0;n<count;n++)b(g,m.front,.012,top-toe-.009,.012,(n+.5)*w/count-half,(top+toe)/2,-dep-.015);}
- // Short upstand and stone backsplash follow only modules standing against a wall;
- // omit the panel wherever the matching real wall opening would intersect it.
+ // The fitted run only bridges a measured scribe/handle clearance. A cabinet
+ // moved across an aisle or over an opening never creates a detached slab.
+ let blindDepth=.62,joinedCorner=false;
  if(isBase&&!island){
  const wall=i.rotation===0?'north':i.rotation===90?'east':i.rotation===180?'south':'west';
- const origin=p.items.find(it=>it.id===i.id)??i;const at=i.rotation%180===0?origin.x:origin.z,edge=i.rotation===0?origin.z:i.rotation===90?p.room.width-origin.x:i.rotation===180?p.room.depth-origin.z:origin.x;
- const finishH=.52;
- const blocked=p.room.openings.some(o=>o.wall===wall&&Math.abs(o.offset-at)<(o.width+w)/2&&o.sill<h+finishH&&o.sill+o.height>h);
- if(!blocked&&edge-dep<.14){b(g,m.top,w-.001,finishH,.016,0,h+finishH/2,-dep+.014);
- b(g,m.metal,w-.002,.009,.019,0,h+finishH-.006,-dep+.017);}
- // The blind corner already supports both worktops. Continue its wall panel
- // over the short side only when a real, flush perpendicular run meets it.
+ const origin=p.items.find(it=>it.id===i.id)??i, at=i.rotation%180===0?origin.x:origin.z,edge=i.rotation===0?origin.z:i.rotation===90?p.room.width-origin.x:i.rotation===180?p.room.depth-origin.z:origin.x;
+ const finishH=Math.max(.15,Math.min(1.48,p.room.height-.65-.03)-h);
+ const panels=(side:typeof wall,at:number,direction:number,span:number,draw:(xc:number,yc:number,w:number,h:number)=>void)=>{
+ const holes=p.room.openings.filter(o=>o.wall===side).map(o=>{const x=(o.offset-at)*direction;return {l:x-o.width/2-.022,r:x+o.width/2+.022,b:o.sill-.021,t:o.sill+o.height+.021}});
+ const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
+ const xs=[...new Set([-span/2,span/2,...holes.flatMap(o=>[clamp(o.l,-span/2,span/2),clamp(o.r,-span/2,span/2)])])].sort((a,b)=>a-b);
+ for(let j=1;j<xs.length;j++){const x=(xs[j-1]+xs[j])/2,active=holes.filter(o=>x>o.l&&x<o.r);
+ const ys=[...new Set([h,h+finishH,...active.flatMap(o=>[clamp(o.b,h,h+finishH),clamp(o.t,h,h+finishH)])])].sort((a,b)=>a-b);
+ for(let k=1;k<ys.length;k++){const y=(ys[k-1]+ys[k])/2;if(!active.some(o=>y>o.b&&y<o.t))draw(x,y,xs[j]-xs[j-1],ys[k]-ys[k-1])}}
+ };
+ const allows=(s:string,at:number,span:number,bot:number,top:number)=>!p.room.openings.some(o=>o.wall===s&&Math.abs(o.offset-at)<(o.width+span)/2&&o.sill<top&&o.sill+o.height>bot);
+ if(edge-dep<.14)panels(wall,at,[0,90].includes(i.rotation)?1:-1,w,(x,y,width,height)=>b(g,m.top,width,height,.016,x,y,-dep+.014));
  if(k==='cornerBase'&&edge-dep<.10){
- const sign=i.blind==='right'?1:-1,a=i.rotation*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
- const turn=(i.rotation+(sign===1?90:270))%360;
- const side=turn===90?'east':turn===270?'west':turn===180?'south':'north';
- const near=side==='east'?p.room.width-origin.x:side==='west'?origin.x:side==='south'?p.room.depth-origin.z:origin.z;
+ const sign=i.blind==='right'?1:-1,a=i.rotation*Math.PI/180,c=Math.cos(a),s=Math.sin(a),turn=(i.rotation+(sign===1?90:270))%360;
+ const side=turn===90?'east':turn===270?'west':turn===180?'south':'north',near=side==='east'?p.room.width-origin.x:side==='west'?origin.x:side==='south'?p.room.depth-origin.z:origin.z;
  const mid=side==='east'||side==='west'?origin.z:origin.x;
- const intersect=p.room.openings.some(o=>o.wall===side&&Math.abs(o.offset-mid)<(o.width+d)/2&&o.sill<h+finishH&&o.sill+o.height>h);
- const joined=p.items.some(n=>{
- if(!['base','cornerBase','oven','dishwasher','sink'].includes(n.kind)||n.rotation!==turn||Math.abs(n.h-h)>.003)return false;
- const dx=n.x-origin.x,dz=n.z-origin.z;
- return Math.abs(c*dx+s*dz-sign*(half-n.d/2))<.025&&Math.abs(-s*dx+c*dz-(dep+n.w/2))<.025
- });
- if(joined&&!intersect&&near-half<.055){b(g,m.top,.016,finishH,d-.019,sign*(half-.014),h+finishH/2,.009);
- b(g,m.metal,.019,.009,d-.020,sign*(half-.017),h+finishH-.006,.009)}
+ for(const n of p.items){
+ if(!['base','cornerBase','oven','dishwasher','sink'].includes(n.kind)||n.rotation!==turn||Math.abs(n.h-h)>.003)continue;
+ const dx=n.x-origin.x,dz=n.z-origin.z,gap=-s*dx+c*dz-dep-n.w/2;
+ if(Math.abs(c*dx+s*dz-sign*(half-n.d/2))>.018||gap<-.002||gap>.055)continue;
+ if(!allows(side,mid,d,0,h))continue;
+ blindDepth=n.d;joinedCorner=true;
+ // A colour-matched L-post turns onto the perpendicular front; the counter
+ // above and the recessed plinth below extend only as far as the real case.
+ if(gap>.003){const clear=gap+.0002,zc=dep+gap/2;
+ b(g,m.front,.024,h-toe,clear,sign*(half-n.d-.012),(h+toe)/2,zc);
+ b(g,m.shell,n.d-.035,h-toe,clear,sign*(half-n.d*.5+.01),(h+toe)/2,zc);
+ b(g,m.reveal,n.d-.085,toe,clear,sign*(half-n.d/2+.033),toe/2,zc);
+ b(g,m.top,n.d+.027,.039,clear,sign*(half-n.d/2),h+.02,zc);
  }
-
+ if(near-half<.055){const dir=[0,270].includes(i.rotation)?1:-1,offset=.009+gap/2;
+ panels(side,mid+dir*offset,dir,d+gap-.018,(z,y,depth,height)=>b(g,m.top,.016,height,depth,sign*(half-.014),y,z+offset));}
+ break;
  }
-
+ }
+ }
  // Carcass is hollow and each shelf has a real inside surface.
  for(const s of [-1,1])b(g,im,t,top-toe,d,s*(half-t/2),(top+toe)/2,0);
  b(g,im,w, t,d,0,toe+t/2,0);b(g,im,w-t*2,innerH,.016,0,(top+toe)/2,-dep+.014);
  if(!wet)b(g,fridge?m.metal:im,w,t,d,0,top-t/2,0);
  if(fridge){b(g,m.metal,w-.008,top-toe,.009,0,(top+toe)/2,-dep);for(let n=0;n<6;n++)b(g,m.reveal,w*.48,.008,.004,0,toe+.016*n,-dep-.005)}
- if(!hi)b(g,m.reveal,w-.032,toe,Math.max(.05,d-.095),0,toe/2,-.029);
- if(k==='upper'){b(g,m.light,w*.93,.009,.017,0,-.008,dep-.06)}
+ if(!hi)b(g,m.reveal,w-.001,toe,Math.max(.05,d-.095),0,toe/2,-.029);
+ if(k==='upper'){b(g,m.front,w-.002,.014,d-.002,0,.005,0);b(g,m.metal,w-.045,.009,.016,0,-.005,dep-.054);b(g,m.light,w-.052,.004,.012,0,-.010,dep-.054)}
  const panelMat=fridge&&!integrated?m.steel:m.front;
  const door=(x:number,y:number,ww:number,hh:number,hinge:number,label:string,window=false)=>{
  // The pivot is outside the gasket: bins stay within the casing clearance and the
@@ -215,7 +227,7 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  if(!fridge)frontAxis(q,.014);addJoint(q,label,'door',-hinge*Math.PI*.5);
  };
  const drawer=(y:number,hh:number,ww:number,x=0)=>{
- const q=group(g,x,y,front);face(q,m.front,ww,hh,.025,0,0,0,.006);
+ const q=group(g,x,y,front);face(q,m.front,ww,hh,.025,0,0,0,.004);
  const dd=d*.78; b(q,m.shell,ww-.055,.014,dd,0,-hh*.36,-dd/2-.014);
  for(const a of [-1,1]){b(q,m.shell,.012,hh*.57,dd,a*(ww/2-.03),-hh*.08,-dd/2-.014);b(q,m.metal,.008,.014,dd,a*(ww/2-.017),-hh*.27,-dd/2-.014)}
  b(q,m.shell,ww-.06,hh*.56,.012,0,-hh*.08,-dd-.016);pull(q,m,0,hh*.22,.013,Math.min(ww*.36,.225));
@@ -223,7 +235,7 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  };
  const singleHinge=i.hinge==='right'?-1:1;
  if(k==='dishwasher'||k==='microwave'){
- const micro=k==='microwave',bot=toe+.029,ah=top-bot-.026,iw=w-.065,ctrl=micro?Math.min(.11,w*.21):0,ww=w-ctrl-.009;
+ const micro=k==='microwave',bot=toe+.029,ah=micro?Math.min(.392,top-bot-.026):top-bot-.026,iw=w-.065,ctrl=micro?Math.min(.11,w*.21):0,ww=w-ctrl-.009;
  // Enclosed lining with guide rails. Fixed baskets rest on guides; no free-floating rack.
  b(g,m.metal,iw,ah,.018,0,bot+ah*.5,-dep+.028);b(g,m.metal,iw,.016,d-.04,0,bot,0);
  if(!micro){for(const f of [.28,.65]){const y=bot+f*ah,bw=w-.085,bd=d*.77;
@@ -238,11 +250,19 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  b(g,m.black,ctrl-.003,ah,.025,half-ctrl/2-.002,bot+ah/2,front);b(g,m.glass,ctrl*.66,ah*.19,.008,half-ctrl/2,bot+ah*.72,front+.017);
  cy(g,m.metal,ctrl*.2,ctrl*.2,.018,half-ctrl/2,bot+ah*.32,front+.021).rotation.x=Math.PI/2;
  addJoint(q,'Микроволновка','door',-side*Math.PI*.5);
+  const shelf=bot+ah+.008,storage=top-shelf;
+ if(storage>.13){b(g,m.shell,w-.024,.018,d-.012,0,shelf,0);
+ const cap=group(g,0,top-.004,front+.014);face(cap,m.front,w-faceAllowance,storage-.008,.023,0,-storage*.5,-.014,.005);
+ pull(cap,m,0,-storage+.026,-.002,Math.min(.14,w*.33));addJoint(cap,'Антресоль над СВЧ','hatch',-Math.PI*.48);}
  }else{face(q,m.front,w-.01,ah,.026,0,ah/2,0,.005);b(q,m.metal,w-.025,ah-.027,.009,0,ah/2,-.019);
  pull(q,m,0,ah-.048,.014,Math.min(w*.51,.32));addJoint(q,'Посудомойка','hatch',Math.PI*.47)}
  }else if(k==='cornerBase'){
- const sign=i.blind==='right'?-1:1,blank=Math.min(w-.18,.70),dw=w-blank;
- face(g,m.front,blank-faceAllowance,top-toe-faceAllowance,.023,-sign*(w-blank)/2,(top+toe)/2,front,.004);
+ const sign=i.blind==='right'?-1:1,blank=Math.max(.04,Math.min(w-.18,blindDepth+.080)),dw=w-blank;
+ // Hide only the portion physically behind the return. Keep the 80 mm
+ // exposed corner post and the complete leaf; do not model a facade or
+ // overlapping countertop *through* the perpendicular cabinet.
+ const shown=joinedCorner?Math.min(blank,.080):blank;
+ face(g,m.front,shown-faceAllowance,top-toe-faceAllowance,.023,sign*(blank-w/2-shown/2),(top+toe)/2,front,.003);
  if(!cornerWet)b(g,m.shell,w-.045,.016,d*.86,0,toe+innerH*.5,-.016);
  door(sign*blank/2,(top+toe)/2,dw-faceAllowance,top-toe-faceAllowance,-sign,'Угловая тумба');
  }else if(oven){
@@ -269,8 +289,8 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  if(fridge&&n%2===1){for(let j=0;j<3;j++){cy(g,j===1?m.green:m.ceramic,.02,.025,.095,(j-1)*w*.15,yy+.058,-.03);cy(g,m.metal,.02,.02,.014,(j-1)*w*.15,yy+.109,-.03)}}}
  if(fridge){const split=innerH*.34;door(0,toe+split/2,w-.012,split-.008,singleHinge,'Морозильник');door(0,toe+split+(innerH-split)/2,w-.012,innerH-split-.008,singleHinge,'Холодильник')}
  else if(w>.72){for(const s of [-1,1])door(s*w/4,(top+toe)/2,w*.5-faceAllowance,top-toe-faceAllowance,-s,hi?'Верхний шкаф':'Пенал',false)}
- else door(0,(top+toe)/2,w-faceAllowance,top-toe-faceAllowance,singleHinge,hi?'Верхний шкаф':'Пенал',hi&&i.id===p.items.find(v=>v.kind==='upper')?.id);
- }else if(k==='sink'){door(0,(top+toe)/2,w-faceAllowance,top-toe-faceAllowance,singleHinge,'Тумба под мойкой')}
+ else door(0,(top+toe)/2,w-faceAllowance,top-toe-faceAllowance,singleHinge,hi?'Верхний шкаф':'Пенал',false);
+ }else if(k==='sink'){if(w>.74){for(const side of [-1,1])door(side*w/4,(top+toe)/2,w/2-faceAllowance,top-toe-faceAllowance,-side,'Тумба под мойкой')}else door(0,(top+toe)/2,w-faceAllowance,top-toe-faceAllowance,singleHinge,'Тумба под мойкой')}
  else {
  const dh=(h-toe)*.27,rest=h-toe-dh;
  if(island&&w>1.1){for(const s of [-1,1]){drawer(h-dh/2,dh-faceAllowance,w/2-faceAllowance,s*w/4);door(s*w/4,toe+rest/2,w/2-faceAllowance,rest-faceAllowance,-s,'Шкаф острова')}}
@@ -285,7 +305,7 @@ export function furniture(root:T.Group,i:Item,p:Project,m:Mats,joints:Joint[]) {
  tube(bowl,m.indoor,[[0,underside-.033,0],[0,trap+.035,0],[.012,trap,-.012],[.057,trap-.014,-.044],[.099,trap+.038,-.086],[.105,trap+.062,-.145],[.105,trap+.062,-Math.min(dep-.055,.232)]],.019);
  }
 
- else {splash(g,m.top,w+.007,.039,d+(island?.10:.027),0,y,0);
+ else {if(island)splash(g,m.top,w+.025,.039,d+.10,0,y,0);else b(g,m.top,w-.00025,.039,d+.027,0,y,0);
  if(oven){splash(g,m.glass,w*.88,.009,d*.84,0,y+.024,0);
  for(const a of [-1,1])for(const s of [-1,1]){const rr=Math.min(w,d)*(a*s>0?.122:.153);
  const ring=tor(g,m.burner,rr,.0027,a*w*.213,y+.031,s*d*.199);ring.rotation.x=Math.PI/2;}}

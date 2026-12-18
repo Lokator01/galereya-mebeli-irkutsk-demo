@@ -313,17 +313,37 @@ class Journey:
         # No album link is needed when photographs have not been cleared.
         assert any(urlsplit(l['href']).hostname in ('2gis.ru','www.2gis.ru') and ('review' in l['href'] or '#tab/reviews' in l['href']) for l in feedback),feedback
         hero=self.el('.gs-hero')
-        hero_txt=hero.inner_text()
-        if hero.locator('img,picture,canvas').count():
-            assert re.search(r'референс|ориентир|пример интерьер|фото для вдохнов|иллюстрац|не (?:работа|проект|портфолио)|для вдохновения',hero_txt,re.I),hero_txt[-450:]
-        else:
-            # The decorative print is not an alleged photo from the showroom.
-            cover=hero.locator('.gs-cover')
-            assert cover.locator('svg[aria-hidden=true]').count()>=1
-            assert cover.get_attribute('aria-hidden')=='true', 'Decorative cover should not be claimed as a photograph'
-        note=cat.locator('[data-gs-gallery-note]')
-        if not self.el('#works img').count():
-            expect(note).to_contain_text(re.compile(r'не предоставлены|пока нет|не переданы|не добавлены',re.I))
+        # This is a cleared showroom photograph, not an inspiration render or a
+        # claim about a customer's installed kitchen. Verify the actual raster and its
+        # exact gallery source, not a generic word anywhere on the landing page.
+        cover=hero.locator('.gs-owned-hero')
+        expect(cover.locator('img')).to_be_visible()
+        assert re.search(r'экспозици',cover.locator('figcaption').inner_text(),re.I)
+        assert not re.search(r'у заказчик|проект клиента|готовый проект',cover.inner_text(),re.I)
+        img=cover.locator('img')
+        img.evaluate('e=>e.decode()')
+        assert img.evaluate("i=>i.naturalWidth>0 && i.currentSrc.includes('salon-fasady-') && !i.currentSrc.startsWith('data:')"),img.evaluate('i=>i.currentSrc')
+        sources=set();dialog=self.el('#works dialog')
+        for category,count in [('kitchen',4),('storage',5),('bedroom',7)]:
+            cat_button=self.el(f'#works button[data-room="{category}"]')
+            self.push(cat_button);expect(cat_button).to_have_attribute('aria-pressed','true')
+            tiles=self.el('#gs-gallery-grid button[data-photo]')
+            assert tiles.count()==count,(category,tiles.count())
+            self.push(tiles.first)
+            for i in range(count):
+                dialog.locator('img').evaluate('e=>e.decode()')
+                alt=tiles.nth(i).locator('img').get_attribute('alt')
+                assert alt and alt==dialog.locator('img').get_attribute('alt')
+                href=dialog.locator('figcaption a').get_attribute('href')
+                assert re.fullmatch(r'https://2gis\.ru/irkutsk/gallery/firm/70000001044959993/photoId/[0-9]+',href),href
+                assert href not in sources
+                sources.add(href)
+                if tiles.nth(i).get_attribute('data-photo')=='salon-fasady':
+                    assert href.endswith('/30258560254629370') and alt==img.get_attribute('alt')
+                self.push(dialog.locator('[data-next]'))
+            self.push(dialog.locator('.gs-native-close'));expect(dialog).not_to_be_visible()
+        assert len(sources)==16
+        self.log['unique_gallery_sources']=len(sources)
         # All published excerpts link back to a real source; not a substitute for checking its text externally.
         reviewed=[]
         carousel=reviews.locator('[data-review]')

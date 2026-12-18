@@ -84,3 +84,12 @@ test('corner basin counted once; angled upper shape and basin flag agree across 
  const invalid=structuredClone(c);invalid.project_config.items.find(i=>i.kind==='table').cornerSink=true
  assert.equal(runNode(invalid).status,422)
 })
+
+test('soft-close choice changes both quoted bounds by the labelled demo surcharge; signed-off schema survives export and recompilation',()=>{
+ const p=fitProject(makeProject('u')),brief={name:'Гость А',channel:'Почта',city:'Иркутск',wish:'Продумать хранение',comment:'Без комментария',budget:null,attached:false}
+ const n=p.items.filter(i=>['base','cornerBase','upper','tall','sink','oven','island'].includes(i.kind)||i.kind==='microwave'&&i.h>=.57).length,enabled=makeCard(p,brief)
+ p.softClose=false;const off=makeCard(p,brief)
+ assert.equal(enabled.estimate.low-off.estimate.low,n*1000);assert.equal(enabled.estimate.high-off.estimate.high,n*1000)
+ for(const c of [off,enabled])assert.equal(runNode(c).data.row.soft_close,c.project_config.softClose)
+ const changed=structuredClone(off);changed.project_config.softClose=true;assert.equal(runNode(changed).status,422)
+})

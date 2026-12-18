@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {Opening,Project} from '../core';
 import type {Joint} from './furniture';
 import type {Mats} from './surfaces';
+import {addWindowTrees} from './courtyard';
 import {box as b,cyl,turned,group,compact} from './geometry';
 export function room(root:T.Group,p:Project,m:Mats,joints:Joint[]){
  const {width:w,depth:d,height:h,openings}=p.room, floor=group(root,w/2,-.057,d/2);
@@ -79,7 +80,13 @@ export function room(root:T.Group,p:Project,m:Mats,joints:Joint[]){
  b(sw,m.white,.082,.084,.013,0,0,0);b(sw,m.switch,.054,.056,.013,0,0,.009)
  }
  }}
- compact(wall);wall.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.material!==m.sky});walls[side]=wall;
+ compact(wall);wall.traverse(o=>{if(o instanceof T.Mesh){
+  o.castShadow=o.material!==m.sky;
+  if(o.material===m.sky){o.renderOrder=-5;o.receiveShadow=false}
+ }});
+ // Install after compact(): tree geometry carries vertex colour and aperture
+ // bounds, and the sky is a non-depth-writing background for the real grove.
+ addWindowTrees(wall,m.sky,os.filter(o=>o.kind==='window'),['north','east','south','west'].indexOf(side));walls[side]=wall;
  }
  return walls;
 }

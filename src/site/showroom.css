@@ -1,0 +1,92 @@
+/* A printed catalogue cover: information and photograph have their own space.
+   Colour swatches belong to the planner, not to an uneditable real photo. */
+.gs-hero{background:#332e29;color:#f8f2e7}
+.gs-hero-page{margin:auto}
+.gs-hero-copy{min-width:0}
+.gs-hero-copy .gs-kicker{color:#cec3ac;letter-spacing:.11em}
+.gs-hero-copy h1{font:400 clamp(66px,6.25vw,104px)/.91 var(--gs-serif);letter-spacing:-.052em;margin:24px 0;max-width:8.5em}
+.gs-hero-copy h1 em{display:block;color:#e5c5a1;font-weight:400}
+.gs-hero-copy .gs-deck{color:#f0e9df;font:400 clamp(15px,1.05vw,18px)/1.58 var(--gs-sans);max-width:33ch;margin:0 0 25px;letter-spacing:0}
+.gs-hero .gs-cta{background:#f4e3cb;color:#312a24;padding-inline:20px;border-radius:4px}
+.gs-hero .gs-herolink{color:#f0e7dc;text-decoration-color:#9c8c79}
+.gs-hero .gs-actions{gap:4px 16px}
+.gs-owned-hero{position:relative;min-width:0;margin:0;isolation:isolate;background:#726c61}
+.gs-owned-hero>div{position:absolute;inset:0}
+.gs-owned-hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:49% 53%}
+.gs-owned-hero figcaption{position:absolute;inset:auto 0 0;display:block;padding:50px 5% 19px;background:linear-gradient(transparent,rgba(23,21,17,.66));color:#fffdf6;font:700 13px/1.45 var(--gs-sans);letter-spacing:.01em}
+.gs-owned-hero figcaption span{display:block;font:400 12px/1.55 var(--gs-sans);color:#f2eee5}
+.gs-native-gallery{padding-block:clamp(40px,4.7vw,85px);border:0}
+.gs-album-head{display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.gs-album-head .gs-kicker{color:#796c58;margin-bottom:12px}
+.gs-album-head>p{max-width:36ch;color:var(--gs-muted);margin:0 0 2px;font:400 15px/1.55 var(--gs-sans)}
+.gs-album-bar{margin:clamp(22px,2.1vw,36px) 0 18px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.gs-filters{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.gs-filters .gs-category{font:700 13px/1.2 var(--gs-sans);min-height:44px;background:transparent;color:var(--gs-muted);padding:4px 15px;border:1px solid transparent;border-radius:4px;cursor:pointer}
+.gs-filters .gs-category:hover,.gs-album-arrows button:enabled:hover{background:#e8e3d8;color:var(--gs-ink)}
+.gs-filters .gs-category[aria-pressed=true]{color:#fff9ed;background:#3c4337}
+.gs-album-arrows{display:flex;gap:7px;flex:none}
+.gs-album-arrows button{display:grid;place-items:center;cursor:pointer;width:44px;height:44px;line-height:1;font-family:Arial,sans-serif;font-size:27px;font-weight:400;color:#35392f;border-radius:50%;border:1px solid #adae9c;background:transparent}
+.gs-album-arrows button:disabled{opacity:.34;cursor:default}
+.gs-native-grid{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:30.3%;grid-template-columns:none;align-items:start;gap:clamp(10px,1.6vw,26px);margin:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#cec8bb transparent;padding-bottom:7px}
+.gs-native-grid button{display:block;min-width:0;scroll-snap-align:start}
+.gs-native-grid button:focus-visible{outline-offset:-3px}
+.gs-tile-media{width:100%;aspect-ratio:1.55;overflow:hidden;background:#e8e4da;border-radius:3px}
+.gs-native-grid img{display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:50% 56%;border-radius:0;transition:transform .35s ease}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.gs-native-grid button:hover img{transform:scale(1.025)}}
+.gs-native-grid span{font:400 clamp(22px,1.85vw,33px)/1.12 var(--gs-serif);color:var(--gs-ink);padding:11px 0 4px;letter-spacing:-.022em}
+.gs-sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gs-light-head{display:flex;justify-content:space-between;align-items:center}
+.gs-light-head span{font-size:13px;font-weight:700;color:var(--gs-muted)}
+.gs-native-dialog figure img{height:auto;max-height:62dvh;border-radius:3px;background:#e7e2d9}
+.gs-native-dialog figcaption{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 15px;padding:6px 0;font:400 clamp(25px,3vw,36px)/1.1 var(--gs-serif);letter-spacing:-.02em}
+.gs-native-dialog figcaption a{font:400 13px/1.35 var(--gs-sans);letter-spacing:normal}
+.gs-native-tools{border-top:1px solid var(--gs-line)}
+.gs-native-tools button{font-size:13px}
+@media(max-width:860px){.gs-native-grid{grid-auto-columns:43%}.gs-filters .gs-category{padding-inline:12px}}
+@media(max-width:760px){
+ .gs-hero-page{display:flex;flex-direction:column}
+ .gs-owned-hero{order:-1;min-height:0;aspect-ratio:2.05}
+ .gs-owned-hero figcaption{padding:35px 20px 11px;font-size:11px}
+ .gs-owned-hero figcaption span{display:inline;font-size:11px}.gs-owned-hero figcaption span:before{content:' · '}
+ .gs-hero-copy{align-self:stretch;padding:24px max(20px,4vw) 26px}
+ .gs-hero-copy .gs-kicker{font-size:10px;margin-bottom:8px}
+ .gs-hero-copy h1{font-size:clamp(48px,10.6vw,68px);line-height:.96;letter-spacing:-.045em;max-width:12em;margin:0 0 11px}
+ .gs-hero-copy h1 em{display:inline}
+ .gs-hero-copy .gs-deck{max-width:44ch;font-size:14px;margin:0 0 15px;line-height:1.5}
+ .gs-hero .gs-actions{gap:4px 15px}
+ .gs-album-head{display:block}.gs-album-head .gs-kicker{margin-bottom:6px}
+ .gs-album-head>p{font-size:14px;margin:9px 0 0;max-width:45ch}
+ .gs-album-bar{margin:18px 0 12px}.gs-native-grid span{font-size:24px}
+}
+@media(max-width:560px){
+ .gs-native-grid{grid-auto-columns:73%;gap:12px}
+ .gs-album-arrows{display:none}
+ .gs-album-head>p{display:none}
+ .gs-native-gallery{padding-block:32px}
+ .gs-album-bar{margin:12px 0}
+ .gs-filters{gap:2px}.gs-filters .gs-category{font-size:12px;padding:3px 10px}
+ .gs-native-grid .gs-tile-media{aspect-ratio:1.45}
+}
+@media(max-width:350px){.gs-filters .gs-category{font-size:11px;padding-inline:8px}.gs-hero .gs-actions{gap:2px 10px}.gs-hero .gs-cta{padding-inline:13px}}
+/* Desktop spread: headline, invitation and CTA share a short editorial row;
+   the photograph runs beneath them across the entire page, rather than filling
+   one side of the usual split-screen hero. Keep the compact phone cover intact. */
+@media(min-width:761px){
+ .gs-hero-page{display:block;max-width:1800px}
+ .gs-hero-copy{width:min(88%,1440px);margin:auto;padding:clamp(25px,2.4vw,47px) 0 clamp(25px,2.5vw,47px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.84fr);grid-template-areas:'kicker desc' 'headline desc' 'headline actions';column-gap:clamp(24px,6vw,112px);row-gap:0;align-items:end}
+ .gs-hero-copy .gs-kicker{grid-area:kicker;margin:0 0 7px;align-self:start}
+ .gs-hero-copy h1{grid-area:headline;margin:0;font-size:clamp(60px,6.1vw,104px);max-width:12em;line-height:.89}
+ .gs-hero-copy h1 em{display:inline}
+ .gs-hero-copy .gs-deck{grid-area:desc;align-self:end;margin:0 0 10px;max-width:38ch;line-height:1.55}
+ .gs-hero-copy .gs-actions{grid-area:actions;align-self:start;gap:4px 16px}
+ .gs-owned-hero{height:clamp(302px,31vw,510px);width:100%}
+ .gs-owned-hero img{object-position:center 55%}
+ .gs-owned-hero figcaption{padding:55px max(6%,calc((100% - 1440px)/2)) 17px;font-size:12px}
+ .gs-owned-hero figcaption span{display:inline}.gs-owned-hero figcaption span:before{content:' · '}
+}
+@media(min-width:761px) and (max-width:900px){
+ .gs-hero-copy{width:92%;grid-template-columns:1.05fr 1fr;column-gap:22px}
+ .gs-hero-copy h1{font-size:clamp(55px,6.8vw,63px)}
+ .gs-hero-copy .gs-deck{font-size:14px}.gs-hero-copy .gs-actions{gap:4px 10px}
+ .gs-hero-copy .gs-cta,.gs-hero-copy .gs-herolink{font-size:12px}
+}

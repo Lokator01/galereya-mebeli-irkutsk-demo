@@ -1,3 +1,4 @@
+import {fridgeLanding} from './junctions.ts'
 import type {Store,Project,Item,Opening} from '../core'
 import {ROOM_MAX_SIDE,roomArea,roomSizeForArea,changeCornerSink} from '../core'
 import {attr,drawing,itemTransform,openingTransform,aperture,wallGrips,roomShell,furniture} from './drawing'
@@ -56,6 +57,7 @@ export function mountPlanner(root:HTMLElement,store:Store):void {
  const item=()=>p.items.find(i=>i.id===selected),opening=()=>p.room.openings.find(o=>o.id===selected)
  const roomSummary=(proj=p)=>`${numberRu(proj.room.width,3)} × ${numberRu(proj.room.depth,3)} м · потолок ${numberRu(proj.room.height)} м`
  const roomPanel=()=>`<h3>Ваша комната</h3>
+  ${fridgeLanding(p)!==undefined?`<p class="gp-sub" data-fridge-landing><b>Х</b> · Холодильник у края ряда. От внутреннего угла столешницы до края холодильника: ${cm(fridgeLanding(p)!)} см.</p>`:''}
   <label class="gp-pick" for="${uid}-area">Площадь кухни, м²</label>
   <div class="gp-add gp-area"><input id="${uid}-area" data-pfield="area" type="text" inputmode="decimal" enterkeyhint="done" aria-describedby="${uid}-area-hint" value="${numberRu(roomArea(p.room))}">${btn('area-apply','Применить',undefined,'gp-primary')}</div>
   <p id="${uid}-area-hint" class="gp-sub">От 4 до ${ROOM_MAX_SIDE**2} м². Стороны подберутся по пропорциям комнаты.</p>

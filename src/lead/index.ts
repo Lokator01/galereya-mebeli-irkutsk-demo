@@ -1,5 +1,6 @@
 import type {Project,Store} from '../core'
-import {estimate,sketch,layoutNames,decorNames,itemNames,footprint,money} from './estimate'
+import {rates} from './rates'
+import {closerCount,closerSurcharge,estimate,sketch,layoutNames,decorNames,itemNames,footprint,money} from './estimate'
 import {makeCard,receipt,persist,clearCards,savedCards,choices,contactExample,attachmentCheck,sampleName} from './model'
 import type {Brief,Card} from './model'
 import sampleFile from '../../fixtures/primer-plana.png?url'
@@ -21,6 +22,7 @@ export function mountLead(root:HTMLElement,store:Store):void {
   <header class="gm-lead-intro"><div class="gm-lead-rule"></div><p class="gm-lead-kicker">Бюро расчёта</p><h2 id="gm-estimate-title">Сколько стоит<br><em>ваша кухня?</em></h2><p>Размеры, наполнение и отделка уже учтены. Сравните ориентир со своим бюджетом.</p></header>
   <div class="gm-lead-paper"><div class="gm-lead-est-top"><div><p class="gm-lead-kicker">Ваша комплектация</p><h3 data-plan-title></h3><span data-room></span></div><div class="gm-lead-sketch" data-sketch></div></div>
    <div data-total class="gm-lead-price" aria-live="polite" aria-atomic="true"></div>
+   <label class="gm-lead-closer"><input type="checkbox" data-lead-closer> Доводчики на мебель</label><p class="gm-lead-note" data-closer-detail></p>
    <details class="gm-lead-break"><summary>Из чего складывается сумма</summary><div data-parts></div><p>Техника, ремонт комнаты, доставка и монтаж не включены. В дополнениях учтены выбранная мебель, мойка, свет и подготовка мест под технику.</p></details>
    <p class="gm-lead-note">Демонстрационный расчёт. Точную стоимость уточнит менеджер.</p>
    <div class="gm-lead-actions"><button type="button" class="gm-lead-primary" data-open>Подобрать по бюджету</button><button type="button" class="gm-lead-link" data-project>Скачать проект</button></div>
@@ -48,8 +50,11 @@ export function mountLead(root:HTMLElement,store:Store):void {
  function renderEstimate(p:Project){
   const e=estimate(p);el('[data-plan-title]').textContent=layoutNames[p.layout]+' кухня';el('[data-room]').textContent=footprint(p)+' · позиций: '+p.items.length
   el('[data-sketch]').innerHTML=sketch(p);el('[data-total]').textContent=p.items.length?range(e.low,e.high):'Пока без наполнения'
+  const closer=el<HTMLInputElement>('[data-lead-closer]');closer.checked=p.softClose
+  el('[data-closer-detail]').textContent=(p.softClose?'В ориентире учтено: +'+money(closerSurcharge(p))+'. ':'Без доплаты за доводчики. ')+money(rates.softClosePerCabinet)+' за секцию × '+closerCount(p)+'. Условная надбавка для демо, не прайс салона.'
   el('[data-parts]').innerHTML=rows(e.lines.map(x=>[x.category,range(x.low,x.high)]))
  }
+ el('[data-lead-closer]').addEventListener('change',()=>{const enabled=el<HTMLInputElement>('[data-lead-closer]').checked;store.edit(p=>p.softClose=enabled)},opts)
  function history(){
   const archive=el('[data-archive]'),list=el('[data-archive-list]');list.replaceChildren();archive.hidden=true
   try{
@@ -72,7 +77,7 @@ export function mountLead(root:HTMLElement,store:Store):void {
  }
  function summary(c:Card){
   const p=c.project_config,m=p.materials,e=c.estimate
-  const specs:[string,unknown][]=[['Комната',footprint(p)],['Планировка',layoutNames[p.layout]],['Фасады / столешница',decorNames[m.front]+' / '+decorNames[m.top]],['Ручки / свет',decorNames[m.handle]+' / '+decorNames[m.light]],['Пол / стены',decorNames[m.floor]+' / '+decorNames[m.wall]],['Техника и мойка',p.items.filter(i=>['fridge','oven','hood','sink','dishwasher','microwave'].includes(i.kind)).map(i=>itemNames[i.kind]).join(', ')||'Не выбраны'],['Образец',c.brief.reference],['Пожелание',c.brief.wish],['Комментарий',c.brief.comment],['Бюджет',c.brief.budget_rub?money(c.brief.budget_rub):'Не указан'],['Демо-ориентир кухни',range(e.low,e.high)],['Пример контакта',c.contact.name+' · '+c.contact.city+' · '+c.contact.value],['Вложение',c.attachments.length?sampleName+' (пример)':'Без вложения']]
+  const specs:[string,unknown][]=[['Комната',footprint(p)],['Планировка',layoutNames[p.layout]],['Фасады / столешница',decorNames[m.front]+' / '+decorNames[m.top]],['Ручки / свет',decorNames[m.handle]+' / '+decorNames[m.light]],['Доводчики',p.softClose?'Включены · демо-доплата '+money(closerSurcharge(p)):'Не выбраны'],['Пол / стены',decorNames[m.floor]+' / '+decorNames[m.wall]],['Техника и мойка',p.items.filter(i=>['fridge','oven','hood','sink','dishwasher','microwave'].includes(i.kind)).map(i=>itemNames[i.kind]).join(', ')||'Не выбраны'],['Образец',c.brief.reference],['Пожелание',c.brief.wish],['Комментарий',c.brief.comment],['Бюджет',c.brief.budget_rub?money(c.brief.budget_rub):'Не указан'],['Демо-ориентир кухни',range(e.low,e.high)],['Пример контакта',c.contact.name+' · '+c.contact.city+' · '+c.contact.value],['Вложение',c.attachments.length?sampleName+' (пример)':'Без вложения']]
   return (choices.reference.indexOf(c.brief.reference)>3?'<p class="gm-lead-hint">Образец из каталога включён в пожелания. Ниже указан только ориентир для кухни. Другую мебель рассчитывают отдельно.</p>':'')+'<div class="gm-lead-review-sketch">'+sketch(p)+'</div>'+rows(specs)
  }
  document.addEventListener('gm:catalog-choice',e=>{const title=(e as CustomEvent<{title?:unknown}>).detail?.title;if(typeof title!=='string'||!choices.reference.includes(title))return;ctl('reference').value=title;card=null;setTimeout(()=>{if(abort.signal.aborted)return;history();if(!dialog.open)dialog.showModal();step('form')},0)},opts)

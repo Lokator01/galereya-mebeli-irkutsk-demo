@@ -19,21 +19,21 @@ export function validateBrief(b:Brief){
  if(b.reference!==undefined&&!choices.reference.includes(b.reference))throw Error('Выберите образец из каталога.')
  if(b.budget!==null&&(!Number.isSafeInteger(b.budget)||b.budget<1000||b.budget>30_000_000))throw Error('Укажите бюджет от 1 000 до 30 000 000 ₽ или оставьте поле пустым.')
 }
-export function makeCard(p:Project,b:Brief,id:string=crypto.randomUUID(),date:string=new Date().toISOString()){
+export function makeCard(p:Project,b:Brief,id:string=crypto.randomUUID(),date:string=new Date().toISOString(),legacy=false){
  validateBrief(b)
  const project=JSON.parse(JSON.stringify(p)) as Project
- return {request_id:id,created_at:date,contact_opt_in:false,project_config:project,estimate_type:'demo_range' as const,estimate:estimate(project),
+ return {request_id:id,created_at:date,contact_opt_in:false,project_config:project,estimate_type:'demo_range' as const,estimate:estimate(project,legacy),
  attachments:b.attached?[{kind:'fixture' as const,name:sampleName,type:'image/png' as const}]:[],
  contact:{name:b.name,channel:b.channel,value:contactExample(b.channel),city:b.city},
  brief:{reference:b.reference??choices.reference[0],wish:b.wish,comment:b.comment,budget_rub:b.budget},source:'gallery-irkutsk-static-demo' as const,
- sketch_svg:sketch(project)}
+ sketch_svg:sketch(project,legacy)}
 }
 export type Card=ReturnType<typeof makeCard>
 export function receipt(c:Card){
  const p=c.project_config,m=p.materials, e=c.estimate
- const row={request_id:c.request_id,created_at:c.created_at,city:c.contact.city,contact:c.contact.value,layout:layoutNames[p.layout],room:footprint(p),reference:c.brief.reference,budget:c.brief.budget_rub,estimate_min:e.low,estimate_max:e.high,estimate_version:e.version}
+ const row={request_id:c.request_id,created_at:c.created_at,city:c.contact.city,contact:c.contact.value,layout:layoutNames[p.layout],room:footprint(p),reference:c.brief.reference,budget:c.brief.budget_rub,estimate_min:e.low,estimate_max:e.high,estimate_version:e.version,soft_close:p.softClose??null}
  const appliances=p.items.filter(i=>['sink','oven','fridge','hood','dishwasher','microwave'].includes(i.kind)||i.cornerSink).map(i=>i.cornerSink?'Угловая мойка'+(i.sinkShape==='round'?' (круглая чаша)':''):itemNames[i.kind]).join(', ')||'не выбрана'
- return {row,notification:'Пример запроса на расчёт. '+row.layout+' кухня, '+row.room+'. Фасады: '+decorNames[m.front]+', столешница: '+decorNames[m.top]+'. Техника и мойка: '+appliances+'. Бюджет: '+(row.budget?money(row.budget):'не указан')+'. Ориентир: '+money(e.low)+' – '+money(e.high)+'. Образец: '+c.brief.reference+'. Пожелание: '+c.brief.wish+'. Контакт: '+c.contact.name+', '+row.contact+'.'}
+ return {row,notification:'Пример запроса на расчёт. '+row.layout+' кухня, '+row.room+'. Фасады: '+decorNames[m.front]+', столешница: '+decorNames[m.top]+'. Доводчики: '+(p.softClose===undefined?'не указаны':p.softClose?'включены':'не выбраны')+'. Техника и мойка: '+appliances+'. Бюджет: '+(row.budget?money(row.budget):'не указан')+'. Ориентир: '+money(e.low)+' – '+money(e.high)+'. Образец: '+c.brief.reference+'. Пожелание: '+c.brief.wish+'. Контакт: '+c.contact.name+', '+row.contact+'.'}
 }
 type Saved={v:1,cards:Card[]}
 type Persistence=Pick<Storage,'getItem'|'setItem'|'removeItem'>

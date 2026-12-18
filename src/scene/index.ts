@@ -10,6 +10,7 @@ import {atlas,identify} from './atlas';
 import {fallback} from './fallback';
 import {playFoley} from './foley';
 import {closeRemaining} from './damping';
+import {comparison} from './comparison';
 import './scene.css';
 
 type Mode='orbit'|'walk'|'seat';
@@ -21,7 +22,7 @@ export function mountScene(root:HTMLElement,store:Store):void {
   root.innerHTML='<div style="min-height:290px" aria-label="Область 3D-просмотра"></div>';
   const observer=new ResizeObserver(()=>{if(root.clientWidth&&root.getClientRects().length){observer.disconnect();mountScene(root,store)}});observer.observe(root);return;
  }
- root.innerHTML='<div class="ks"><div class="ks-view"><canvas tabindex="0" aria-label="Интерактивная 3D-кухня"></canvas><i class="ks-aim" hidden></i><div class="ks-context" hidden></div><div class="ks-stick" hidden aria-label="Джойстик движения"><i></i></div><div class="ks-pop" aria-live="polite"></div></div><div class="ks-action"><button type="button" data-walk>Пройтись по кухне</button><div class="ks-shots" role="group" aria-label="Ракурс кухни"><button data-shot="interior">Интерьер</button><button data-shot="detail">Фасады вблизи</button><button data-shot="overview">Вся комната</button><button data-shot="plan">Сверху</button></div><select hidden data-view aria-label="Ракурс кухни"><option value="detail">Фасады вблизи</option><option value="interior">Интерьер</option><option value="overview">Вся комната</option><option value="plan">Вид сверху</option></select><div class="ks-motions"><button type="button" data-zoom="in" aria-label="Приблизить">+</button><button type="button" data-zoom="out" aria-label="Отдалить">−</button></div><button type="button" data-use hidden>Взаимодействовать · E</button><select data-part aria-label="Открыть элемент кухни"><option value="">Открыть элемент…</option></select><button type="button" data-sit>Сесть на стул</button><button type="button" data-cut>Срез стен</button><div class="ks-times" role="group" aria-label="Время суток"><button data-period="day">День</button><button data-period="evening">Вечер</button><button data-period="sunset">Закат</button><button data-period="night">Ночь</button></div><details class="ks-lights"><summary>Освещение</summary><div><button data-light="room">Свет комнаты</button><button data-light="hood">Свет вытяжки</button><button data-light="sun">Солнечный свет</button></div></details><div class="ks-damping" role="group" aria-label="Доводчики"><span>Закрывание фасадов</span><button type="button" data-soft-mode="on" aria-pressed="true">С доводчиком</button><button type="button" data-soft-mode="off" aria-pressed="false">Без доводчика</button></div><button type="button" data-sound aria-pressed="false">Звук выключен</button><button type="button" data-flat>Эскиз без 3D</button></div><p class="ks-guide"></p></div>';
+ root.innerHTML='<div class="ks"><div class="ks-view"><canvas tabindex="0" aria-label="Интерактивная 3D-кухня"></canvas><i class="ks-aim" hidden></i><div class="ks-context" hidden></div><div class="ks-stick" hidden aria-label="Джойстик движения"><i></i></div><div class="ks-pop" aria-live="polite"></div></div><div class="ks-action"><button type="button" data-walk>Пройтись по кухне</button><div class="ks-shots" role="group" aria-label="Ракурс кухни"><button data-shot="interior">Интерьер</button><button data-shot="detail">Фасады вблизи</button><button data-shot="corner">Стык гарнитура</button><button data-shot="overview">Вся комната</button><button data-shot="plan">Сверху</button><button data-shot="window">Вид из окна</button></div><select hidden data-view aria-label="Ракурс кухни"><option value="detail">Фасады вблизи</option><option value="interior">Интерьер</option><option value="corner">Стык гарнитура</option><option value="overview">Вся комната</option><option value="plan">Вид сверху</option><option value="window">Вид из окна</option></select><div class="ks-motions"><button type="button" data-zoom="in" aria-label="Приблизить">+</button><button type="button" data-zoom="out" aria-label="Отдалить">−</button></div><button type="button" data-use hidden>Взаимодействовать · E</button><select data-part aria-label="Открыть элемент кухни"><option value="">Открыть элемент…</option></select><button type="button" data-sit>Сесть на стул</button><button type="button" data-cut>Срез стен</button><div class="ks-times" role="group" aria-label="Время суток"><button data-period="day">День</button><button data-period="evening">Вечер</button><button data-period="sunset">Закат</button><button data-period="night">Ночь</button></div><details class="ks-lights"><summary>Освещение</summary><div><button data-light="room">Свет комнаты</button><button data-light="hood">Свет вытяжки</button><button data-light="sun">Солнечный свет</button></div></details><div class="ks-damping" role="group" aria-label="Доводчики"><span>Закрывание фасадов</span><button type="button" data-soft-mode="on" aria-pressed="true">С доводчиком</button><button type="button" data-soft-mode="off" aria-pressed="false">Без доводчика</button><button type="button" data-compare>Сравнить ход дверцы</button></div><button type="button" data-sound aria-pressed="false">Звук выключен</button><button type="button" data-flat>Эскиз без 3D</button></div><p class="ks-guide"></p></div>';
  const find=<E extends HTMLElement>(s:string)=>root.querySelector<E>(s)!;
  const stage=find<HTMLDivElement>('.ks'),view=find<HTMLDivElement>('.ks-view'),canvas=find<HTMLCanvasElement>('canvas'),walkBtn=find<HTMLButtonElement>('[data-walk]'),use=find<HTMLButtonElement>('[data-use]'),sitBtn=find<HTMLButtonElement>('[data-sit]'),cut=find<HTMLButtonElement>('[data-cut]'),context=find<HTMLElement>('.ks-context');
  const shot=find<HTMLSelectElement>('[data-view]'),part=find<HTMLSelectElement>('[data-part]'),stick=find<HTMLElement>('.ks-stick'),aim=find<HTMLElement>('.ks-aim'),guide=find<HTMLElement>('.ks-guide'),pop=find<HTMLElement>('.ks-pop');
@@ -43,7 +44,7 @@ export function mountScene(root:HTMLElement,store:Store):void {
  sunset:{sun:2.16,sky:'#f4b191',ambient:.44,light:'#ffaf73',room:12,elevation:.51,skyLight:'#f7cdc2',back:'#d2a588'},
  night:{sun:.13,sky:'#394b71',ambient:.16,light:'#99b5fa',room:24,elevation:1.70,skyLight:'#9ab7e8',back:'#26354e'}
  };let period:keyof typeof times='day';
- const lighting={room:true,hood:true,sun:true};let cutaway=true,chairId='',activeShot='interior';
+ const lighting={room:true,hood:true,sun:true};let cutaway=true,chairId='',activeShot='interior',framed=true,lastFramedAspect=0;
  const itemNodes=new Map<string,T.Group>(),itemStamps=new Map<string,string>();
  let bake:ReturnType<typeof atlas>|undefined;
  let architecture=new T.Group(),roomStamp='',originalLight='',shadowStamp='';
@@ -67,10 +68,11 @@ export function mountScene(root:HTMLElement,store:Store):void {
  }
  // Quiet cabinet-contact cues. Audio is never requested before the user opts in.
  let audio:AudioContext|undefined,sound=false;
- let soft=true;try{soft=localStorage.getItem('gm-3d-soft-close')!=='off'}catch{}
+ let soft=p.softClose;
  const softButtons=[...root.querySelectorAll<HTMLButtonElement>('[data-soft-mode]')];
  function syncSoft(){for(const b of softButtons)b.setAttribute('aria-pressed',String((b.dataset.softMode==='on')===soft));root.dataset.softClose=String(soft)}syncSoft();
- for(const b of softButtons)b.addEventListener('click',()=>{soft=b.dataset.softMode==='on';syncSoft();try{localStorage.setItem('gm-3d-soft-close',soft?'on':'off')}catch{}},sig);
+ for(const b of softButtons)b.addEventListener('click',()=>{const next=b.dataset.softMode==='on';if(next!==soft)store.edit(p=>{p.softClose=next})},sig);
+ comparison(root,abort.signal);
  function contact(type:Parameters<typeof playFoley>[1]='switch',soften=false){
  if(audio&&audio.state==='running'&&sound)playFoley(audio,type,soften)
  }
@@ -83,10 +85,47 @@ export function mountScene(root:HTMLElement,store:Store):void {
  function positionShot(name:string){
  activeShot=name;shot.value=name;root.querySelectorAll<HTMLButtonElement>('[data-shot]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shot===name)));
  const {width:w,depth:d,height:h}=p.room,aspect=Math.max(.4,view.clientWidth/Math.max(1,view.clientHeight));
- camera.fov=name==='interior'?59:48;
- if(name==='interior'){const z=d*(aspect<.9?1.34:1.03);
- camera.position.set(w*.175,Math.min(h*.70,1.88),z);controls.target.set(w*.50,Math.min(1.03,h*.4),.26)}
- else if(name==='detail'){
+ framed=true;lastFramedAspect=aspect;camera.fov=name==='interior'?59:48;
+ const corner=p.items.find(i=>i.kind==='cornerBase'),win=p.room.openings.find(o=>o.kind==='window');
+ if(name==='window'&&win){
+ const hor=win.wall==='south'||win.wall==='north',x=hor?win.offset:win.wall==='west'?0:w,z=!hor?win.offset:win.wall==='north'?0:d,normal=new T.Vector3(win.wall==='west'?1:win.wall==='east'?-1:0,0,win.wall==='north'?1:win.wall==='south'?-1:0);
+ const distance=Math.max(.56,Math.min(1.75,win.width/(1.10*Math.max(.78,aspect)),win.height*1.12));
+ controls.target.set(x,win.sill+win.height*.55,z);camera.position.copy(controls.target).addScaledVector(normal,distance);camera.position.y+=.045;camera.fov=52;
+ }else if(name==='corner'&&corner){
+ const a=corner.rotation*Math.PI/180, sign=corner.blind==='right'?1:-1;
+ const point=(x:number,y:number,z:number)=>new T.Vector3(corner.x+Math.cos(a)*x-Math.sin(a)*z,y,corner.z+Math.sin(a)*x+Math.cos(a)*z);
+ const widthScale=Math.max(1,1.14/aspect);controls.target.copy(point(sign*(corner.w*.5-.40),1.27,corner.d*.5));camera.position.copy(controls.target).add(point(-sign*1.12*widthScale,.24,1.51*widthScale).sub(point(0,0,0)));camera.fov=52;
+ }else if(name==='interior'){
+ // Frame the *actual* kitchen, not the midpoint of the back wall. A tall
+ // appliance at the outer end of an L/U otherwise disappears off-screen.
+ const pts:T.Vector3[]=[];const fridge=p.items.find(i=>i.kind==='fridge');
+ for(const it of p.items){if(['chair','table','lamp'].includes(it.kind))continue;
+ const dx=(it.rotation%180?it.d:it.w)/2,dz=(it.rotation%180?it.w:it.d)/2,base=baseY(it);
+ for(const x of [-dx,dx])for(const z of [-dz,dz])for(const y of [base,base+it.h])pts.push(new T.Vector3(it.x+x,y,it.z+z));}
+ if(!pts.length)pts.push(new T.Vector3(0,0,0),new T.Vector3(w,h*.70,d));
+ const bounds=new T.Box3().setFromPoints(pts);bounds.getCenter(controls.target);
+ const toward=new T.Vector3(p.layout==='u'?.28:fridge&&fridge.rotation===90?-.65:-.35,.24,1).normalize();
+ const right=new T.Vector3().crossVectors(camera.up,toward).normalize(),up=new T.Vector3().crossVectors(toward,right).normalize();
+ const halfV=Math.tan(camera.fov*Math.PI/360),halfH=halfV*aspect;
+ let distance=.3;for(const point of pts){const q=point.clone().sub(controls.target);distance=Math.max(distance,q.dot(toward)+Math.max(Math.abs(q.dot(right))/halfH,Math.abs(q.dot(up))/halfV)*1.09)}
+ camera.position.copy(controls.target).addScaledVector(toward,distance);
+ if(aspect<.93&&corner&&fridge&&[90,270].includes(fridge.rotation)){
+  // In portrait, photograph the working corner from *inside* the room.
+  // Frame the fridge AND the prep run up to its actual elbow. The separate
+  // overview keeps every wall and every module available.
+  const west=fridge.rotation===270,focus=p.items.find(i=>i.kind==='cornerBase'&&i.blind===(west?'left':'right'))??corner;
+  const eye=new T.Vector3(w*(west?.82:.18),Math.min(1.48,h*.60),d-.13),marks:number[]=[];
+  for(const it of [fridge,focus]){
+   const dx=(it.rotation%180?it.d:it.w)/2,dz=(it.rotation%180?it.w:it.d)/2;
+   for(const x of [-dx,dx])for(const z of [-dz,dz])marks.push(Math.atan2(it.x+x-eye.x,eye.z-it.z-z));
+  }
+  let lo=Math.min(...marks),hi=Math.max(...marks);
+  if(west)hi+=.12;else lo-=.12;
+  const yaw=(hi+lo)/2,extended=Math.tan((hi-lo)/2)*1.10;
+  camera.fov=Math.min(103,Math.max(58,2*Math.atan(extended/aspect)*180/Math.PI));
+  camera.position.copy(eye);controls.target.copy(eye).add(new T.Vector3(Math.sin(yaw),-.085,-Math.cos(yaw)).multiplyScalar(Math.max(1.3,eye.z-d*.36)));
+ }
+ } else if(name==='detail'){
  const front=p.items.find(i=>['sink','base','oven','cornerBase'].includes(i.kind)),a=(front?.rotation??0)*Math.PI/180,tx=front?.x??w*.5,tz=front?.z??d*.3;
  controls.target.set(tx,Math.min(1.04,h*.4),tz);camera.position.copy(controls.target).add(new T.Vector3(-Math.sin(a)*1.76+Math.cos(a)*.38,.42,Math.cos(a)*1.76+Math.sin(a)*.38));camera.fov=49;
  }else if(name==='overview'){const radius=Math.max(w,d)*(aspect<1?1.45:1.08);controls.target.set(w*.5,.53,d*.48);camera.position.copy(controls.target).add(new T.Vector3(-.72,.80,1.04).multiplyScalar(radius))}
@@ -148,6 +187,8 @@ export function mountScene(root:HTMLElement,store:Store):void {
  function toggleLight(key:keyof typeof lighting){contact();lighting[key]=!lighting[key];lights();renderer.shadowMap.needsUpdate=true;note(({sun:'Солнечный свет',hood:'Свет вытяжки',room:'Свет комнаты'})[key]+(lighting[key]?' · включён':' · выключен'));wake(2)}
  root.querySelectorAll<HTMLButtonElement>('[data-period]').forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period as keyof typeof times;lighting.sun=true;lighting.room=true;lights();renderer.shadowMap.needsUpdate=true;wake(3)},sig));
  function menu(){
+ find<HTMLButtonElement>('[data-shot="window"]').hidden=!p.room.openings.some(o=>o.kind==='window');
+ find<HTMLButtonElement>('[data-shot="corner"]').hidden=!p.items.some(i=>i.kind==='cornerBase');
  part.replaceChildren(new Option('Открыть элемент…',''));const counts:Record<string,number>={};for(const j of joints){const n=(counts[j.name]??0)+1;counts[j.name]=n;part.add(new Option(j.name+(n>1?' '+n:''),j.id))}
  part.hidden=!joints.length;sitBtn.disabled=!p.items.some(i=>i.kind==='chair');
  }
@@ -157,7 +198,15 @@ export function mountScene(root:HTMLElement,store:Store):void {
  for(const j of joints){const prior=prev.get(j.id);if(prior){j.amount=prior[0];j.target=prior[1]}}
  }
  function update(project:Project){
- p=project;const matKey=JSON.stringify(p.materials);if(originalLight!==matKey){sw.set(p);originalLight=matKey}
+ const layoutChanged=p.layout!==project.layout;
+ if(layoutChanged){
+ // The next preset is a new installation, not the last cabinet mid-swing.
+ if(mode!=='orbit')exitWalk();window.clearTimeout(noteTimer);pop.textContent='';
+ for(const field of ['travel','obstacle','lastInteraction','open','interactionState'])delete root.dataset[field];
+ for(const j of joints){j.amount=j.target=0;delete j.pivot.userData.blockedDirection;delete j.pivot.userData.moving}
+ itemStamps.clear();roomStamp='';
+ }
+ p=project;soft=p.softClose;syncSoft();const matKey=JSON.stringify(p.materials);if(originalLight!==matKey){sw.set(p);originalLight=matKey}
  const rs=JSON.stringify([p.room,p.materials.floor,p.items.some(i=>i.kind==='lamp')]),roomChange=rs!==roomStamp;let structureChanged=roomChange;
  if(roomChange){roomStamp=rs;rebuildRoom(p)}
  const wanted=new Set(p.items.map(i=>i.id));for(const [id,n] of itemNodes)if(!wanted.has(id)){joints=joints.filter(j=>!j.id.startsWith(id+':'));model.remove(n);freeGeometry(n);itemNodes.delete(id);itemStamps.delete(id);structureChanged=true}
@@ -175,8 +224,8 @@ export function mountScene(root:HTMLElement,store:Store):void {
  structureChanged=true;
  }else n.position.set(i.x,0,i.z)
  }
- if(structureChanged){bake?.dispose();bake=atlas(model,itemNodes);menu();renderer.shadowMap.needsUpdate=true;avoid()}
- lights();const dim=p.room.width+','+p.room.depth;if(mode==='orbit'&&dim!==oldDim)positionShot(activeShot);oldDim=dim;
+ if(structureChanged){bake?.dispose();bake=atlas(model,itemNodes,sw.m);menu();renderer.shadowMap.needsUpdate=true;avoid()}
+ lights();const dim=[p.layout,p.room.width,p.room.depth].join(',');if(mode==='orbit'&&dim!==oldDim)positionShot(activeShot);oldDim=dim;
  if(mode==='seat'){if(!p.items.some(i=>i.id===chairId))seat();else positionSeat(chairId,false)}
  root.dataset.front=p.materials.front;root.dataset.layout=p.layout;delete root.dataset.previewId;delete root.dataset.previewXyz;wake(4);
  }
@@ -216,9 +265,10 @@ export function mountScene(root:HTMLElement,store:Store):void {
  canvas.focus({preventScroll:true});wake(3);
  }
  function exitWalk(){if(mode==='orbit')return;stood=null;delete root.dataset.seatId;mode='orbit';walkTransition=null;stopKeys();controls.enabled=true;if(saved){controls.target.copy(saved.target);camera.position.copy(saved.pos);controls.update()}walkUI();wake(4)}
+ function fittedCloser(j:Joint){const owner=p.items.find(i=>j.id.startsWith(i.id+':'));return !!owner&&['base','upper','tall','sink','island','cornerBase','microwave'].includes(owner.kind)&&j.name!=='Микроволновка'}
  function toggle(j:Joint){
  delete root.dataset.obstacle;const blocked=j.pivot.userData.blockedDirection;delete j.pivot.userData.blockedDirection;j.target=blocked==='close'?1:j.target>0?0:1;if(j.target)contact(j.move==='drawer'?'runner':['Морозильник','Холодильник'].includes(j.name)?'seal':'hinge');j.pivot.userData.moving=true;part.value='';root.dataset.lastInteraction=j.id;root.dataset.open=String(!!j.target);root.dataset.interactionState=j.target?'open':'closed';
- note(j.name+(j.target?' · открывается':' · закрывается'));wake(4)
+ note(j.name+(j.target?' · открывается':fittedCloser(j)?soft?' · закрывание с доводчиком':' · закрывание без доводчика':' · закрывается'));wake(4)
  }
  type Focus= {name:string,run:()=>void};
  function targetAt(x:number,y:number,limit=false):Focus|null{xy.set(x,y);ray.setFromCamera(xy,camera);const candidates=ray.intersectObjects(model.children,true);
@@ -267,7 +317,8 @@ export function mountScene(root:HTMLElement,store:Store):void {
  for(const j of joints){const d=j.target-j.amount,previous=j.amount,first=!j.pivot.userData.bind;if(!first&&d===0)continue;
  if(d!==0){const dt=Math.min(elapsed/1000,.24);
  if(reduce)j.amount=j.target;
- else if(d<0)j.amount=j.target+closeRemaining(-d,dt,soft);
+ else if(d<0){const damp=soft&&fittedCloser(j);j.amount=j.target+closeRemaining(-d,dt,damp);
+ if(damp&&previous>.23&&j.amount<=.23&&root.dataset.lastInteraction===j.id)note('Доводчик плавно дотягивает фасад')}
  else{const speed=Math.min(2.85,.42+4.2*Math.sqrt(d));j.amount=Math.min(j.target,j.amount+speed*dt)}
  moving=moving||j.amount!==j.target;
  }
@@ -282,7 +333,7 @@ export function mountScene(root:HTMLElement,store:Store):void {
  if(person||obstructed(j,d>0)){j.pivot.userData.blockedDirection=d>0?'open':'close';j.target=free;j.amount=free;pose();root.dataset.interactionState='blocked';root.dataset.open=String(free>.001);note(person?'Недостаточно места. Отойдите от фасада.':j.name+' · движению мешает препятствие.');renderer.shadowMap.needsUpdate=true;break}free=j.amount}
  }else pose();
  if(d!==0&&(j.amount===j.target||t-lastShadow>(isMobile?180:95))){renderer.shadowMap.needsUpdate=true;lastShadow=t}
- if(j.pivot.userData.moving&&j.amount===j.target){if(d<0&&j.target===0&&!j.pivot.userData.blockedDirection)contact('latch',soft);j.pivot.userData.moving=false}
+ if(j.pivot.userData.moving&&j.amount===j.target){if(d<0&&j.target===0&&!j.pivot.userData.blockedDirection)contact('latch',soft&&fittedCloser(j));j.pivot.userData.moving=false}
  if(root.dataset.lastInteraction===j.id)root.dataset.travel=j.amount.toFixed(3);
  if(d!==0||(first&&j.amount>0))bake?.joint(j.id);
  }
@@ -299,7 +350,11 @@ export function mountScene(root:HTMLElement,store:Store):void {
  else if(mean<45)lowFrames=0;samples=ms=avg=0}}
  dirty--;if(dirty>0||moving){frame=requestAnimationFrame(tick)}else{last=0;frame=0}
  }
- function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);wake(4)}
+ function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+ // A preset, unlike a hand-positioned camera, must reframe when the same
+ // canvas moves into fullscreen or rotates into portrait on a phone.
+ if(framed&&mode==='orbit'&&Math.abs(lastFramedAspect-Math.max(.4,camera.aspect))>.018)positionShot(activeShot);wake(4)}
+ controls.addEventListener('start',()=>{framed=false});
  controls.addEventListener('change',()=>wake(2));
  walkBtn.addEventListener('click',()=>mode!=='orbit'?exitWalk():enterWalk(),sig);
  sitBtn.addEventListener('click',()=>seat(),sig);cut.addEventListener('click',()=>{cutaway=!cutaway;walkUI();note(cutaway?'Ближние стены скрываются автоматически':'Показаны все стены');wake(3)},sig);
@@ -308,7 +363,7 @@ export function mountScene(root:HTMLElement,store:Store):void {
  shot.addEventListener('change',()=>positionShot(shot.value),sig);part.addEventListener('change',()=>{const j=joints.find(j=>j.id===part.value);if(j)toggle(j)},sig);
  use.addEventListener('click',()=>hit(0,0,true),sig);
  root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(b=>b.addEventListener('click',()=>{if(mode!=='orbit')return;
- forward.subVectors(camera.position,controls.target);const n=T.MathUtils.clamp(forward.length()*(b.dataset.zoom==='in'?.8:1.25),controls.minDistance,controls.maxDistance);
+ framed=false;forward.subVectors(camera.position,controls.target);const n=T.MathUtils.clamp(forward.length()*(b.dataset.zoom==='in'?.8:1.25),controls.minDistance,controls.maxDistance);
  camera.position.copy(controls.target).add(forward.setLength(n));controls.update();wake(2)},sig));
  const allowed=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
  window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(mode!=='orbit')exitWalk();return}
